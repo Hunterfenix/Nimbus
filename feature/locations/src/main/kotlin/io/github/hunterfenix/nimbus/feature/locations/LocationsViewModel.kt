@@ -2,7 +2,10 @@ package io.github.hunterfenix.nimbus.feature.locations
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import io.github.hunterfenix.nimbus.core.data.location.DeviceLocationController
+import io.github.hunterfenix.nimbus.core.data.location.DeviceLocationStatus
 import io.github.hunterfenix.nimbus.core.data.repository.LocationRepository
+import io.github.hunterfenix.nimbus.core.model.LocationMode
 import io.github.hunterfenix.nimbus.core.model.PlaceSearchResult
 import io.github.hunterfenix.nimbus.core.model.SavedLocation
 import io.github.hunterfenix.nimbus.core.source.SourceError
@@ -33,8 +36,22 @@ sealed interface SearchState {
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class LocationsViewModel(
     private val repository: LocationRepository,
+    private val deviceLocation: DeviceLocationController,
     private val language: () -> String = { Locale.getDefault().language },
 ) : ViewModel() {
+
+    val locationMode: StateFlow<LocationMode> = deviceLocation.mode
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LocationMode.Off)
+    val locationStatus: StateFlow<DeviceLocationStatus> = deviceLocation.status
+
+    private val _permissionDenied = MutableStateFlow(false)
+    val permissionDenied: StateFlow<Boolean> = _permissionDenied.asStateFlow()
+
+    /** [mode] null = permesso negato nel dialogo di sistema. */
+    fun onLocationModeChosen(mode: LocationMode?) {
+        _permissionDenied.value = mode == null
+        if (mode != null) viewModelScope.launch { deviceLocation.setMode(mode) }
+    }
 
     private val _query = MutableStateFlow("")
     val query: StateFlow<String> = _query.asStateFlow()

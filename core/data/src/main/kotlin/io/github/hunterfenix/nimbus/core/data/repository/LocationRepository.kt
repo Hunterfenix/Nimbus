@@ -45,9 +45,40 @@ class LocationRepository(
 
     suspend fun remove(id: Long) = writeLock.withLock { dao.delete(id) }
 
+    /**
+     * Crea o aggiorna la riga "La mia posizione". [point] arriva GIÀ ridotto di precisione
+     * (griglia ~2 km in modalità approssimata). Restituisce l'id e se le coordinate sono cambiate.
+     */
+    suspend fun upsertDeviceLocation(point: GeoPoint): Pair<Long, Boolean> = writeLock.withLock {
+        val existing = dao.getDevice()
+        if (existing == null) {
+            val id = dao.insert(
+                LocationEntity(
+                    geonameId = null, name = "", subtitle = "", countryCode = null,
+                    latitude = point.latitude, longitude = point.longitude, elevation = null, timezone = null,
+                    modelId = OpenMeteoForecastSource.BEST_MATCH,
+                    sortOrder = -1, // sempre prima delle località salvate (che partono da 0)
+                    isDevice = true,
+                ),
+            )
+            id to true
+        } else {
+            val changed = existing.latitude != point.latitude || existing.longitude != point.longitude
+            if (changed) dao.updatePoint(existing.id, point.latitude, point.longitude)
+            existing.id to changed
+        }
+    }
+
+    /** Spegnendo la posizione si cancellano coordinate e previsione (cascade): nessuna traccia. */
+    suspend fun removeDeviceLocation() = writeLock.withLock { dao.deleteDevice() }
+
+    /** Località "principale" per widget e notifiche: la posizione del telefono se attiva, altrimenti la prima. */
+    suspend fun primary(): SavedLocation? = dao.getAll().firstOrNull()?.toDomain()
+
     /** Sposta di [delta] posizioni (−1 su, +1 giù) e rinumera tutto: ordine sempre compatto. */
     suspend fun move(id: Long, delta: Int) = writeLock.withLock {
-        val list = dao.getAll().toMutableList()
+        // La posizione del telefono resta fissa in cima: si riordinano solo le località salvate.
+        val list = dao.getAll().filterNot { it.isDevice }.toMutableList()
         val from = list.indexOfFirst { it.id == id }
         if (from < 0) return@withLock
         val to = (from + delta).coerceIn(0, list.lastIndex)
@@ -60,5 +91,5 @@ class LocationRepository(
 internal fun LocationEntity.toDomain() = SavedLocation(
     id = id, name = name, subtitle = subtitle, countryCode = countryCode,
     point = GeoPoint(latitude, longitude), elevation = elevation, timezone = timezone,
-    modelId = modelId, sortOrder = sortOrder,
+    modelId = modelId, sortOrder = sortOrder, isDeviceLocation = isDevice,
 )

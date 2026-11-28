@@ -14,6 +14,21 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.background
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.text.style.TextAlign
+import androidx.lifecycle.compose.LifecycleStartEffect
+import io.github.hunterfenix.nimbus.core.data.location.DeviceLocationStatus
+import io.github.hunterfenix.nimbus.core.model.LocationMode
+import io.github.hunterfenix.nimbus.core.ui.location.OpenAppSettingsButton
+import io.github.hunterfenix.nimbus.core.ui.location.displayName
+import io.github.hunterfenix.nimbus.core.ui.location.displaySubtitle
+import io.github.hunterfenix.nimbus.core.ui.location.rememberLocationModeRequest
+import io.github.hunterfenix.nimbus.core.ui.R as UiR
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -51,18 +66,52 @@ fun ForecastHomeScreen(
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val locations by viewModel.locations.collectAsStateWithLifecycle()
+    val mode by viewModel.locationMode.collectAsStateWithLifecycle()
+    val status by viewModel.locationStatus.collectAsStateWithLifecycle()
+    val denied by viewModel.permissionDenied.collectAsStateWithLifecycle()
+    val requestMode = rememberLocationModeRequest(viewModel::onLocationModeChosen)
     val list = locations
 
-    when {
-        list == null -> Box(Modifier.fillMaxSize()) // primo frame: il DB risponde in pochi ms
-        list.isEmpty() -> EmptyHome(onOpenLocations)
-        else -> LocationsPager(list, targetLocationId, onOpenLocations)
+    // A ogni ritorno in primo piano: posizione aggiornata se attiva (throttling nel controller).
+    LifecycleStartEffect(Unit) {
+        viewModel.onAppStart()
+        onStopOrDispose { }
     }
+
+    when {
+        list == null || mode == null -> Box(Modifier.fillMaxSize()) // primo frame: DB e impostazioni rispondono in pochi ms
+        list.isEmpty() -> EmptyHome(
+            locating = status == DeviceLocationStatus.Locating,
+            message = when {
+                denied -> stringResource(UiR.string.location_status_no_permission)
+                mode != LocationMode.Off -> statusText(status)
+                else -> null
+            },
+            showSettings = denied || (mode != LocationMode.Off && status == DeviceLocationStatus.NoPermission),
+            onUseLocation = { requestMode(LocationMode.Approximate) },
+            onSearch = onOpenLocations,
+        )
+        else -> LocationsPager(list, targetLocationId, status, onOpenLocations)
+    }
+}
+
+@Composable
+internal fun statusText(status: DeviceLocationStatus): String? = when (status) {
+    DeviceLocationStatus.Idle -> null
+    DeviceLocationStatus.Locating -> stringResource(UiR.string.location_status_locating)
+    DeviceLocationStatus.NoPermission -> stringResource(UiR.string.location_status_no_permission)
+    DeviceLocationStatus.LocationDisabled -> stringResource(UiR.string.location_status_disabled)
+    DeviceLocationStatus.NotFound -> stringResource(UiR.string.location_status_not_found)
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun LocationsPager(list: List<SavedLocation>, targetLocationId: Long?, onOpenLocations: () -> Unit) {
+private fun LocationsPager(
+    list: List<SavedLocation>,
+    targetLocationId: Long?,
+    status: DeviceLocationStatus,
+    onOpenLocations: () -> Unit,
+) {
     val pager = rememberPagerState { list.size }
     // Porta il pager sulla località richiesta una sola volta (non a ogni ricomposizione).
     var consumedTarget by rememberSaveable { mutableStateOf<Long?>(null) }
@@ -82,9 +131,9 @@ private fun LocationsPager(list: List<SavedLocation>, targetLocationId: Long?, o
             TopAppBar(
                 title = {
                     Column {
-                        Text(current.name, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(current.displayName(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
-                            current.subtitle,
+                            (if (current.isDeviceLocation) statusText(status) else null) ?: current.displaySubtitle(),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -139,7 +188,13 @@ private fun PageDots(count: Int, current: Int) {
 }
 
 @Composable
-private fun EmptyHome(onOpenLocations: () -> Unit) {
+private fun EmptyHome(
+    locating: Boolean,
+    message: String?,
+    showSettings: Boolean,
+    onUseLocation: () -> Unit,
+    onSearch: () -> Unit,
+) {
     Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             Text(stringResource(R.string.empty_title), style = MaterialTheme.typography.headlineSmall)
@@ -147,8 +202,32 @@ private fun EmptyHome(onOpenLocations: () -> Unit) {
                 stringResource(R.string.empty_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
             )
-            Button(onClick = onOpenLocations) { Text(stringResource(R.string.empty_action)) }
+            if (locating) {
+                CircularProgressIndicator()
+            } else {
+                Button(onClick = onUseLocation, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.LocationOn, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(UiR.string.use_my_location))
+                }
+            }
+            OutlinedButton(onClick = onSearch, modifier = Modifier.fillMaxWidth()) {
+                Icon(Icons.Filled.Search, contentDescription = null)
+                Spacer(Modifier.width(8.dp))
+                Text(stringResource(R.string.empty_action))
+            }
+            if (message != null) {
+                Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+            }
+            if (showSettings) OpenAppSettingsButton()
+            Text(
+                stringResource(UiR.string.location_mode_approximate_desc),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
         }
     }
 }

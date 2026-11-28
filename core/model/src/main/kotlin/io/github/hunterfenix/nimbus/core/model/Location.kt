@@ -14,6 +14,8 @@ data class SavedLocation(
     /** Modello meteo per questa località ("best_match" finché la milestone 3 non aggiunge la scelta). */
     val modelId: String,
     val sortOrder: Int,
+    /** true = "La mia posizione" (dal GPS/rete del telefono), sempre in cima alla lista. */
+    val isDeviceLocation: Boolean = false,
 )
 
 /** Risultato di una ricerca di località (geocoding). */

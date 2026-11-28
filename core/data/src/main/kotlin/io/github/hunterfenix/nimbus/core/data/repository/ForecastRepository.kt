@@ -21,6 +21,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
@@ -29,6 +30,18 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+
+/**
+ * Avvisato dopo ogni download riuscito. L'app lo usa per ridisegnare i widget: il modulo
+ * dati non conosce i widget, riceve solo "qualcuno" da avvisare (inversione delle dipendenze).
+ */
+fun interface ForecastUpdateListener {
+    suspend fun onForecastUpdated(locationId: Long)
+
+    companion object {
+        val None = ForecastUpdateListener { }
+    }
+}
 
 /** Tutto ciò che la schermata di una località deve sapere. */
 data class ForecastState(
@@ -61,6 +74,7 @@ class ForecastRepository(
     private val policy: RefreshPolicy,
     private val clock: Clock,
     private val parseDispatcher: CoroutineDispatcher = Dispatchers.Default,
+    private val listener: ForecastUpdateListener = ForecastUpdateListener.None,
 ) {
     private data class Status(
         val refreshing: Boolean = false,
@@ -79,7 +93,12 @@ class ForecastRepository(
             .distinctUntilChanged()
             .flatMapLatest { modelId ->
                 if (modelId == null) flowOf(null to null)
-                else cacheDao.observe(locationId, datasetKey(modelId)).map { entity -> decode(entity) }
+                else cacheDao.observe(locationId, datasetKey(modelId))
+                    // Room invalida per TABELLA: aggiornare un'altra località riemette anche qui.
+                    // Senza questo filtro ogni pagina ri-decomprimeva e ri-interpretava ~150 KB
+                    // di JSON a ogni refresh di qualunque località.
+                    .distinctUntilChangedBy { it?.fetchedAt }
+                    .map { entity -> decode(entity) }
             }
             .flowOn(parseDispatcher) // gunzip + parse di ~150 KB: mai sul main thread
         val st = status.map { it[locationId] ?: Status() }.distinctUntilChanged()
@@ -102,7 +121,12 @@ class ForecastRepository(
             val loc = locationDao.get(locationId) ?: return RefreshOutcome.Skipped
             val dataset = datasetKey(loc.modelId)
             val now = clock.instant()
-            val last = cacheDao.fetchedAt(locationId, dataset)?.let(Instant::ofEpochMilli)
+            val meta = cacheDao.meta(locationId, dataset)
+            // Cache valida solo per le stesse coordinate: se "La mia posizione" si è spostata,
+            // il dato vecchio non è "fresco" anche se ha 5 minuti.
+            val last = meta
+                ?.takeIf { it.latitude == loc.latitude && it.longitude == loc.longitude }
+                ?.fetchedAt?.let(Instant::ofEpochMilli)
             val current = status.value[locationId] ?: Status()
 
             if (policy.decide(now, last, current.failure, force) !is RefreshPolicy.Decision.Fetch) {
@@ -120,6 +144,7 @@ class ForecastRepository(
                     ForecastCacheEntity(locationId, dataset, payload, clock.millis(), loc.latitude, loc.longitude),
                 )
                 setStatus(locationId) { Status() }
+                listener.onForecastUpdated(locationId)
                 RefreshOutcome.Updated
             } catch (e: CancellationException) {
                 setStatus(locationId) { it.copy(refreshing = false) }

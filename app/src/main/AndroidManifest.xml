@@ -1,9 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- Unico permesso obbligatorio. La posizione (ACCESS_COARSE/FINE_LOCATION) verrà dichiarata
-         solo quando servirà, e richiesta a runtime solo se l'utente la attiva: default spenta. -->
+    <!-- Unico permesso obbligatorio. -->
     <uses-permission android:name="android.permission.INTERNET" />
+
+    <!-- Posizione: FACOLTATIVA, chiesta a runtime solo se l'utente sceglie "Usa la mia posizione".
+         COARSE per la modalità approssimata, FINE solo per quella esatta. Nessun
+         ACCESS_BACKGROUND_LOCATION: la posizione si aggiorna solo ad app aperta. -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <!-- Dichiarare i permessi di posizione implica "richiede GPS": lo rendiamo esplicitamente opzionale. -->
+    <uses-feature android:name="android.hardware.location" android:required="false" />
+    <uses-feature android:name="android.hardware.location.gps" android:required="false" />
+    <uses-feature android:name="android.hardware.location.network" android:required="false" />
+
+    <!-- WorkManager porta con sé WAKE_LOCK, ACCESS_NETWORK_STATE e RECEIVE_BOOT_COMPLETED (servono:
+         worker, vincolo "solo con rete", ripianificazione dopo il riavvio) e FOREGROUND_SERVICE,
+         che serve solo ai lavori in primo piano: non ne usiamo, quindi lo togliamo. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" tools:node="remove" />
 
     <application
         android:name=".NimbusApplication"

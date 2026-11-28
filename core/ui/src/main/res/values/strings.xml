@@ -48,4 +48,19 @@
         <item>NNW</item>
     </string-array>
     <string name="wind_from">Wind from %1$s</string>
+    <string name="my_location">My location</string>
+    <string name="use_my_location">Use my location</string>
+    <string name="location_mode_title">My location</string>
+    <string name="location_mode_off">Off</string>
+    <string name="location_mode_approximate">Approximate</string>
+    <string name="location_mode_precise">Precise</string>
+    <string name="location_mode_off_desc">No location permission. Forecasts only for the places you add.</string>
+    <string name="location_mode_approximate_desc">Position rounded to a ~2 km grid on the phone before it is sent. Enough for weather.</string>
+    <string name="location_mode_precise_desc">Position rounded to ~11 m. Useful only for very local forecasts.</string>
+    <string name="location_status_locating">Finding your location…</string>
+    <string name="location_status_no_permission">Location permission denied</string>
+    <string name="location_status_disabled">Location is turned off in system settings</string>
+    <string name="location_status_not_found">Location not available right now</string>
+    <string name="location_open_settings">Open app settings</string>
+    <string name="location_background_note">Updated when you open the app; widgets use the last known position. No background location access.</string>
 </resources>

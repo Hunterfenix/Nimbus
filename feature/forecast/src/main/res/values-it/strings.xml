@@ -3,8 +3,8 @@
     <string name="action_locations">Località</string>
     <string name="page_indicator">Località %1$d di %2$d</string>
     <string name="empty_title">Nessuna località</string>
-    <string name="empty_body">Aggiungi un luogo per nome: non serve il permesso di posizione.</string>
-    <string name="empty_action">Aggiungi località</string>
+    <string name="empty_body">Usa la tua posizione o aggiungi un luogo per nome.</string>
+    <string name="empty_action">Cerca una località</string>
     <string name="loading_first">Scarico la previsione…</string>
     <string name="pull_to_retry">Trascina in giù per riprovare</string>
     <string name="updated_just_now">Aggiornato ora</string>

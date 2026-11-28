@@ -25,6 +25,15 @@ interface LocationDao {
     @Query("SELECT * FROM locations WHERE geoname_id = :geonameId")
     suspend fun findByGeonameId(geonameId: Long): LocationEntity?
 
+    @Query("SELECT * FROM locations WHERE is_device = 1 LIMIT 1")
+    suspend fun getDevice(): LocationEntity?
+
+    @Query("UPDATE locations SET latitude = :lat, longitude = :lon WHERE id = :id")
+    suspend fun updatePoint(id: Long, lat: Double, lon: Double)
+
+    @Query("DELETE FROM locations WHERE is_device = 1")
+    suspend fun deleteDevice()
+
     @Query("SELECT COALESCE(MAX(sort_order), -1) FROM locations")
     suspend fun maxSortOrder(): Int
 
@@ -43,9 +52,9 @@ interface ForecastCacheDao {
     @Query("SELECT * FROM forecast_cache WHERE location_id = :locationId AND dataset = :dataset")
     fun observe(locationId: Long, dataset: String): Flow<ForecastCacheEntity?>
 
-    /** Solo il timestamp: decidere se aggiornare non richiede di leggere il BLOB. */
-    @Query("SELECT fetched_at FROM forecast_cache WHERE location_id = :locationId AND dataset = :dataset")
-    suspend fun fetchedAt(locationId: Long, dataset: String): Long?
+    /** Solo i metadati: decidere se aggiornare non richiede di leggere il BLOB. */
+    @Query("SELECT fetched_at, latitude, longitude FROM forecast_cache WHERE location_id = :locationId AND dataset = :dataset")
+    suspend fun meta(locationId: Long, dataset: String): CacheMeta?
 
     @Upsert
     suspend fun upsert(entity: ForecastCacheEntity)
@@ -53,3 +62,9 @@ interface ForecastCacheDao {
     @Query("DELETE FROM forecast_cache WHERE location_id = :locationId")
     suspend fun deleteFor(locationId: Long)
 }
+
+data class CacheMeta(
+    @androidx.room.ColumnInfo(name = "fetched_at") val fetchedAt: Long,
+    val latitude: Double,
+    val longitude: Double,
+)

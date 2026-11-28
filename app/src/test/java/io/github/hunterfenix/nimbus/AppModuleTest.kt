@@ -1,6 +1,7 @@
 package io.github.hunterfenix.nimbus
 
 import android.content.Context
+import androidx.datastore.core.DataStore
 import androidx.lifecycle.SavedStateHandle
 import io.github.hunterfenix.nimbus.di.appModule
 import io.ktor.client.HttpClient
@@ -26,6 +27,7 @@ class AppModuleTest {
             extraTypes = listOf(
                 Context::class, SavedStateHandle::class, Long::class, Function0::class,
                 HttpClient::class, HttpClientEngine::class, HttpClientConfig::class, CoroutineDispatcher::class,
+                DataStore::class,
             ),
         )
     }

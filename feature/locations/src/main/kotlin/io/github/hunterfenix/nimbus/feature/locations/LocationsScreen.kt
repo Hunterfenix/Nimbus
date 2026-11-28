@@ -16,7 +16,16 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material3.Card
+import io.github.hunterfenix.nimbus.core.data.location.DeviceLocationStatus
+import io.github.hunterfenix.nimbus.core.model.LocationMode
+import io.github.hunterfenix.nimbus.core.ui.location.LocationModeSelector
+import io.github.hunterfenix.nimbus.core.ui.location.OpenAppSettingsButton
+import io.github.hunterfenix.nimbus.core.ui.location.displaySubtitle
+import io.github.hunterfenix.nimbus.core.ui.location.rememberLocationModeRequest
+import io.github.hunterfenix.nimbus.core.ui.R as UiR
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -59,6 +68,10 @@ fun LocationsScreen(
     val query by viewModel.query.collectAsStateWithLifecycle()
     val search by viewModel.search.collectAsStateWithLifecycle()
     val saved by viewModel.saved.collectAsStateWithLifecycle()
+    val mode by viewModel.locationMode.collectAsStateWithLifecycle()
+    val status by viewModel.locationStatus.collectAsStateWithLifecycle()
+    val denied by viewModel.permissionDenied.collectAsStateWithLifecycle()
+    val requestMode = rememberLocationModeRequest(viewModel::onLocationModeChosen)
     var pendingDelete by remember { mutableStateOf<SavedLocation?>(null) }
 
     Scaffold(
@@ -97,8 +110,17 @@ fun LocationsScreen(
             if (query.trim().length >= 2) {
                 SearchResults(search) { place -> viewModel.add(place, onLocationSelected) }
             } else {
+                val device = saved?.firstOrNull { it.isDeviceLocation }
+                DeviceLocationCard(
+                    mode = mode,
+                    status = status,
+                    denied = denied,
+                    device = device,
+                    onSelect = requestMode,
+                    onOpen = { device?.let { onLocationSelected(it.id) } },
+                )
                 SavedList(
-                    saved = saved,
+                    saved = saved?.filterNot { it.isDeviceLocation },
                     onOpen = onLocationSelected,
                     onMove = viewModel::move,
                     onDelete = { pendingDelete = it },
@@ -181,6 +203,51 @@ private fun SavedList(
                     modifier = Modifier.clickable { onOpen(loc.id) },
                 ) { Text(loc.name) }
                 HorizontalDivider()
+            }
+        }
+    }
+}
+
+@Composable
+private fun DeviceLocationCard(
+    mode: LocationMode,
+    status: DeviceLocationStatus,
+    denied: Boolean,
+    device: SavedLocation?,
+    onSelect: (LocationMode) -> Unit,
+    onOpen: () -> Unit,
+) {
+    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
+        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Filled.LocationOn, contentDescription = null)
+                Text(
+                    stringResource(UiR.string.location_mode_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(start = 8.dp).weight(1f),
+                )
+                if (device != null) TextButton(onClick = onOpen) { Text(device.displaySubtitle()) }
+            }
+            LocationModeSelector(mode, onSelect)
+            val statusRes = when {
+                denied -> UiR.string.location_status_no_permission
+                mode == LocationMode.Off -> null
+                status == DeviceLocationStatus.Locating -> UiR.string.location_status_locating
+                status == DeviceLocationStatus.NoPermission -> UiR.string.location_status_no_permission
+                status == DeviceLocationStatus.LocationDisabled -> UiR.string.location_status_disabled
+                status == DeviceLocationStatus.NotFound -> UiR.string.location_status_not_found
+                else -> null
+            }
+            if (statusRes != null) {
+                Text(stringResource(statusRes), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+            }
+            if (denied || (mode != LocationMode.Off && status == DeviceLocationStatus.NoPermission)) OpenAppSettingsButton()
+            if (mode != LocationMode.Off) {
+                Text(
+                    stringResource(UiR.string.location_background_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
     }

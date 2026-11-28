@@ -1,5 +1,6 @@
 package io.github.hunterfenix.nimbus.core.data
 
+import io.github.hunterfenix.nimbus.core.data.db.CacheMeta
 import io.github.hunterfenix.nimbus.core.data.db.ForecastCacheDao
 import io.github.hunterfenix.nimbus.core.data.db.ForecastCacheEntity
 import io.github.hunterfenix.nimbus.core.data.db.LocationDao
@@ -24,6 +25,11 @@ class FakeLocationDao : LocationDao {
     override fun observe(id: Long): Flow<LocationEntity?> = rows.map { l -> l.find { it.id == id } }
     override suspend fun get(id: Long) = rows.value.find { it.id == id }
     override suspend fun findByGeonameId(geonameId: Long) = rows.value.find { it.geonameId == geonameId }
+    override suspend fun getDevice() = rows.value.find { it.isDevice }
+    override suspend fun updatePoint(id: Long, lat: Double, lon: Double) {
+        rows.value = rows.value.map { if (it.id == id) it.copy(latitude = lat, longitude = lon) else it }
+    }
+    override suspend fun deleteDevice() { rows.value = rows.value.filterNot { it.isDevice } }
     override suspend fun maxSortOrder() = rows.value.maxOfOrNull { it.sortOrder } ?: -1
     override suspend fun insert(entity: LocationEntity): Long {
         val id = nextId++
@@ -39,7 +45,8 @@ class FakeLocationDao : LocationDao {
 class FakeForecastCacheDao : ForecastCacheDao {
     val rows = MutableStateFlow<Map<Pair<Long, String>, ForecastCacheEntity>>(emptyMap())
     override fun observe(locationId: Long, dataset: String) = rows.map { it[locationId to dataset] }
-    override suspend fun fetchedAt(locationId: Long, dataset: String) = rows.value[locationId to dataset]?.fetchedAt
+    override suspend fun meta(locationId: Long, dataset: String) =
+        rows.value[locationId to dataset]?.let { CacheMeta(it.fetchedAt, it.latitude, it.longitude) }
     override suspend fun upsert(entity: ForecastCacheEntity) {
         rows.value = rows.value + ((entity.locationId to entity.dataset) to entity)
     }

@@ -60,11 +60,14 @@ fun ForecastContent(ui: ForecastUiState, onRefresh: () -> Unit, units: UnitPrefe
             data.isLoading -> Unit
             forecast == null -> NoData(data.isRefreshing, data.error)
             else -> {
-                val hours = ForecastSelectors.upcomingHours(forecast, ui.now, 48)
-                val today = ForecastSelectors.today(forecast, ui.now)
-                val currentHour = ForecastSelectors.currentHour(forecast, ui.now)
-                val nowcast = ForecastSelectors.nowcastSteps(forecast, ui.now)
-                val days = ForecastSelectors.upcomingDays(forecast, ui.now)
+                // Ricalcolate solo quando cambiano i dati o il minuto, non a ogni frame
+                // dell'animazione di pull-to-refresh.
+                val sel = remember(forecast, ui.now) { Selection.of(forecast, ui.now) }
+                val hours = sel.hours
+                val today = sel.today
+                val currentHour = sel.currentHour
+                val nowcast = sel.nowcast
+                val days = sel.days
                 LazyColumn(
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -72,7 +75,7 @@ fun ForecastContent(ui: ForecastUiState, onRefresh: () -> Unit, units: UnitPrefe
                 ) {
                     item { StatusLine(data.fetchedAt, ui.now, data.error, forecast.zone, fmt) }
                     item { CurrentHeader(forecast.current, currentHour, today, fmt) }
-                    ForecastSelectors.summarizeNowcast(nowcast)?.let { summary ->
+                    sel.nowcastSummary?.let { summary ->
                         item { NowcastCard(summary, nowcast, forecast.zone, fmt) }
                     }
                     item { HourlyCard(hours, forecast.zone, fmt) }
@@ -102,6 +105,29 @@ private fun NoData(refreshing: Boolean, error: io.github.hunterfenix.nimbus.core
                 )
                 Text(stringResource(R.string.pull_to_retry), style = MaterialTheme.typography.bodyMedium)
             }
+        }
+    }
+}
+
+private class Selection(
+    val hours: List<io.github.hunterfenix.nimbus.core.model.HourlyPoint>,
+    val today: io.github.hunterfenix.nimbus.core.model.DailyPoint?,
+    val currentHour: io.github.hunterfenix.nimbus.core.model.HourlyPoint?,
+    val nowcast: List<io.github.hunterfenix.nimbus.core.model.NowcastStep>,
+    val nowcastSummary: ForecastSelectors.NowcastSummary?,
+    val days: List<io.github.hunterfenix.nimbus.core.model.DailyPoint>,
+) {
+    companion object {
+        fun of(f: io.github.hunterfenix.nimbus.core.model.Forecast, now: java.time.Instant): Selection {
+            val nowcast = ForecastSelectors.nowcastSteps(f, now)
+            return Selection(
+                hours = ForecastSelectors.upcomingHours(f, now, 48),
+                today = ForecastSelectors.today(f, now),
+                currentHour = ForecastSelectors.currentHour(f, now),
+                nowcast = nowcast,
+                nowcastSummary = ForecastSelectors.summarizeNowcast(nowcast),
+                days = ForecastSelectors.upcomingDays(f, now),
+            )
         }
     }
 }

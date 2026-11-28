@@ -74,6 +74,20 @@ adb shell am start -n io.github.hunterfenix.nimbus.debug/io.github.hunterfenix.n
 Il Pixel 8 Pro è `arm64-v8a`. La build debug ha applicationId `io.github.hunterfenix.nimbus.debug`,
 quindi convive con la futura release firmata.
 
+### Build ottimizzata (consigliata per l'uso quotidiano)
+
+La build debug è molto più lenta: un'app "debuggable" gira senza compilazione AOT né baseline
+profile, e senza R8. Per l'uso normale installa la release:
+
+```
+./gradlew assembleRelease
+adb install -r app/build/outputs/apk/release/app-arm64-v8a-release.apk
+```
+
+Finché non c'è il keystore della milestone 9 è firmata con la chiave di debug del PC che la
+compila. Un APK firmato da un'altra macchina (per esempio quelli che ti mando io) non si può
+installare sopra: prima `adb uninstall io.github.hunterfenix.nimbus`.
+
 Per vedere i log dell'app:
 
 ```

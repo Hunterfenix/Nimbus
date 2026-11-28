@@ -24,6 +24,8 @@ data class LocationEntity(
     val timezone: String?,
     @ColumnInfo(name = "model_id", defaultValue = "best_match") val modelId: String,
     @ColumnInfo(name = "sort_order") val sortOrder: Int,
+    /** Riga speciale "La mia posizione" (al massimo una). Aggiunta nello schema v2. */
+    @ColumnInfo(name = "is_device", defaultValue = "0") val isDevice: Boolean = false,
 )
 
 /**

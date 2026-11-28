@@ -9,8 +9,8 @@ android {
 
     defaultConfig {
         applicationId = "io.github.hunterfenix.nimbus"
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
 
     buildTypes {
@@ -25,7 +25,12 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // La firma della release arriva nella milestone 9 (keystore fuori dal repository).
+            // Firma provvisoria con la chiave di DEBUG di questa macchina (~/.android/debug.keystore):
+            // serve solo a poter installare e provare la build ottimizzata. Con la milestone 9
+            // arriverà il keystore vero (fuori dal repository) e questa riga verrà sostituita.
+            // Attenzione: un APK firmato con un'altra chiave non si aggiorna sopra a questo
+            // (va disinstallato prima).
+            signingConfig = signingConfigs.getByName("debug")
         }
     }
 
@@ -70,6 +75,7 @@ dependencies {
     implementation(projects.core.ui)
     implementation(projects.feature.forecast)
     implementation(projects.feature.locations)
+    implementation(projects.widget)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
@@ -86,4 +92,5 @@ dependencies {
 
     testImplementation(platform(libs.koin.bom))
     testImplementation(libs.koin.test.junit4)
+    testImplementation(libs.androidx.datastore.preferences)
 }

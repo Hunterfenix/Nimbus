@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_compact_name">Nimbus · compact</string>
+    <string name="widget_compact_description">Current temperature and conditions</string>
+    <string name="widget_large_name">Nimbus · hourly</string>
+    <string name="widget_large_description">Next hours and days</string>
+    <string name="widget_updated">upd. %1$s</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_no_location">Open Nimbus to choose a location</string>
+    <string name="widget_no_data">No data yet</string>
+</resources>

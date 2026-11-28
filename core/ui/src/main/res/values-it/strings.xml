@@ -48,4 +48,19 @@
         <item>NNO</item>
     </string-array>
     <string name="wind_from">Vento da %1$s</string>
+    <string name="my_location">La mia posizione</string>
+    <string name="use_my_location">Usa la mia posizione</string>
+    <string name="location_mode_title">La mia posizione</string>
+    <string name="location_mode_off">Disattivata</string>
+    <string name="location_mode_approximate">Approssimata</string>
+    <string name="location_mode_precise">Esatta</string>
+    <string name="location_mode_off_desc">Nessun permesso di posizione. Previsioni solo per i luoghi che aggiungi.</string>
+    <string name="location_mode_approximate_desc">Posizione arrotondata a una griglia di ~2 km sul telefono prima dell’invio. Basta per il meteo.</string>
+    <string name="location_mode_precise_desc">Posizione arrotondata a ~11 m. Utile solo per previsioni molto locali.</string>
+    <string name="location_status_locating">Cerco la posizione…</string>
+    <string name="location_status_no_permission">Permesso di posizione negato</string>
+    <string name="location_status_disabled">La localizzazione è disattivata nelle impostazioni di sistema</string>
+    <string name="location_status_not_found">Posizione non disponibile al momento</string>
+    <string name="location_open_settings">Apri impostazioni app</string>
+    <string name="location_background_note">Si aggiorna quando apri l’app; i widget usano l’ultima posizione rilevata. Nessun accesso alla posizione in background.</string>
 </resources>

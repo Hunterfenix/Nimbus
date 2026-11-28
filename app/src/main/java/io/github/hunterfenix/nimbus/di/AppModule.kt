@@ -2,6 +2,10 @@ package io.github.hunterfenix.nimbus.di
 
 import io.github.hunterfenix.nimbus.BuildConfig
 import io.github.hunterfenix.nimbus.core.data.db.NimbusDatabase
+import io.github.hunterfenix.nimbus.core.data.location.AndroidDeviceLocationProvider
+import io.github.hunterfenix.nimbus.core.data.location.DeviceLocationController
+import io.github.hunterfenix.nimbus.core.data.location.DeviceLocationProvider
+import io.github.hunterfenix.nimbus.core.data.settings.SettingsRepository
 import io.github.hunterfenix.nimbus.core.data.repository.ForecastRepository
 import io.github.hunterfenix.nimbus.core.data.repository.LocationRepository
 import io.github.hunterfenix.nimbus.core.domain.refresh.RefreshPolicy
@@ -13,6 +17,7 @@ import io.github.hunterfenix.nimbus.core.source.openmeteo.OpenMeteoForecastSourc
 import io.github.hunterfenix.nimbus.core.source.openmeteo.OpenMeteoGeocodingSource
 import io.github.hunterfenix.nimbus.feature.forecast.forecastFeatureModule
 import io.github.hunterfenix.nimbus.feature.locations.locationsFeatureModule
+import io.github.hunterfenix.nimbus.widget.WidgetUpdater
 import java.time.Clock
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
@@ -33,7 +38,13 @@ val dataModule = module {
     single { get<NimbusDatabase>().forecastCacheDao() }
     single { RefreshPolicy() }
     single { LocationRepository(get(), get()) }
-    single { ForecastRepository(get(), get(), get(), get(), get()) }
+    // Ogni download riuscito ridisegna subito i widget (stessa cache, nessuna chiamata in più).
+    single {
+        ForecastRepository(get(), get(), get(), get(), get(), listener = WidgetUpdater.listener(androidContext()))
+    }
+    single { SettingsRepository(androidContext()) }
+    single<DeviceLocationProvider> { AndroidDeviceLocationProvider(androidContext()) }
+    single { DeviceLocationController(get(), get(), get(), get(), get()) }
 }
 
 val appModule = module {

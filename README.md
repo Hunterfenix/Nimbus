@@ -4,7 +4,7 @@ App meteo Android nativa, open source (GPL-3.0), orientata a **privacy** e **acc
 Unisce la leggerezza e i permessi minimi di Cirrus con la ricchezza di fonti di Breezy Weather, e aggiunge
 **confronto multi-modello** e **incertezza delle previsioni** (ensemble).
 
-> Stato: **milestone 2** (previsioni Open-Meteo, località manuali, cache offline). Setup e installazione: [docs/setup-arch.md](docs/setup-arch.md).
+> Stato: **milestone 2 + posizione automatica e widget** (anticipati dalle milestone 5). Setup e installazione: [docs/setup-arch.md](docs/setup-arch.md).
 
 ## Principi
 
@@ -23,11 +23,24 @@ Unisce la leggerezza e i permessi minimi di Cirrus con la ricchezza di fonti di 
 :core:ui        Android — tema Material 3 (colori dinamici), componenti, grafici in Canvas
 :core:data      Android — Room (località + cache previsioni gzip), repository "stale-while-revalidate"
 :feature:forecast   pager delle località, condizioni attuali, prossime 2 h, 48 h, 16 giorni
-:feature:locations  ricerca (geocoding), aggiunta, ordinamento, eliminazione
+:feature:locations  ricerca (geocoding), aggiunta, ordinamento, eliminazione, modalità posizione
+:widget         widget Glance (compatto, orario) + worker WorkManager di aggiornamento orario
 build-logic     convention plugin Gradle condivisi (android.application/library/compose, jvm.library)
 ```
 
-In arrivo: `:feature:compare`, `:feature:radar`, `:feature:profiles`, `:feature:settings` e `:widget` (Glance; M5).
+In arrivo: `:feature:compare`, `:feature:radar`, `:feature:profiles`, `:feature:settings`, widget radar (con M4).
+
+### Permessi
+
+| Permesso | Tipo | Perché |
+|---|---|---|
+| `INTERNET` | normale | scaricare le previsioni |
+| `ACCESS_COARSE_LOCATION` | runtime, facoltativo | "La mia posizione" approssimata (default quando la attivi) |
+| `ACCESS_FINE_LOCATION` | runtime, facoltativo | solo per la modalità "esatta" |
+| `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED` | normali (da WorkManager) | aggiornamento widget, vincolo "solo con rete", ripianificazione dopo il riavvio |
+
+Nessun `ACCESS_BACKGROUND_LOCATION`: la posizione si aggiorna solo ad app aperta; i widget usano l'ultima rilevata.
+In modalità approssimata nel database (e quindi nelle richieste) entra solo il centro di una cella di ~2 km.
 
 ### Flusso dati
 
