@@ -1,0 +1,18 @@
+Nimbus — app meteo per Android
+Copyright (C) 2026 hunterfenix
+
+Questo programma è software libero: puoi ridistribuirlo e/o modificarlo secondo i termini della
+GNU General Public License versione 3 pubblicata dalla Free Software Foundation (vedi LICENSE).
+
+Codice di terze parti copiato o adattato
+----------------------------------------
+Nessuno, finora. Se in futuro verrà riusato codice da:
+  - Cirrus / omweather (woheller69), GPL-3.0
+  - Breezy Weather, LGPL-3.0
+sarà elencato qui (file, progetto, commit di origine, licenza) e indicato in un commento nel sorgente.
+
+Dati meteo e servizi (attribuzione mostrata anche nell'app)
+-----------------------------------------------------------
+  - Open-Meteo (open-meteo.com): API sotto licenza AGPL-3.0, dati CC BY 4.0.
+  - Fonti aggiunte nelle milestone successive (RainViewer, MeteoAlarm, OpenStreetMap...)
+    verranno elencate qui con le relative condizioni d'uso.

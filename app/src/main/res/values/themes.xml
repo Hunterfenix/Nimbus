@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema "di piattaforma" usato solo finché Compose non disegna il primo frame:
+         niente AppCompat né Material Components (View), si risparmiano ~1 MB. -->
+    <style name="Theme.Nimbus" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+</resources>

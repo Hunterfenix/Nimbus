@@ -1,0 +1,16 @@
+.gradle/
+.kotlin/
+build/
+/local.properties
+/.idea/
+*.iml
+.DS_Store
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+# Keystore e credenziali di firma: MAI nel repository (vedi milestone 9)
+*.jks
+*.keystore
+keystore.properties

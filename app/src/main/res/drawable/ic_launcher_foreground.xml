@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Icona adattiva: tela 108×108 dp, zona sicura (sempre visibile) cerchio di 66 dp al centro. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Sole parzialmente coperto -->
+    <path
+        android:fillColor="#FFFFD166"
+        android:pathData="M62,40 m-11,0 a11,11 0 1,0 22,0 a11,11 0 1,0 -22,0" />
+    <!-- Nuvola -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M36,66 h36 a10,10 0 0 0 0,-20 a14,14 0 0 0 -26,-4 a10,10 0 0 0 -10,24 z" />
+</vector>

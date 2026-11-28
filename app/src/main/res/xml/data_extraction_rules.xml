@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12+: niente backup "cloud" (su GrapheneOS lo gestirebbe Seedvault), sì al
+     trasferimento diretto da dispositivo a dispositivo. Località e impostazioni avranno
+     comunque l'esportazione JSON esplicita. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" />
+        <exclude domain="file" />
+        <exclude domain="database" />
+        <exclude domain="sharedpref" />
+        <exclude domain="external" />
+    </cloud-backup>
+    <device-transfer />
+</data-extraction-rules>

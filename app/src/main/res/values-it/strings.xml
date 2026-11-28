@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="skeleton_subtitle">Milestone 1 · scheletro del progetto</string>
+    <string name="privacy_card_title">Verifica posizione approssimata</string>
+    <string name="privacy_card_body">Punto di esempio (Guidonia Montecelio). Ecco cosa invierebbe l’app in modalità “approssimata”: le coordinate vengono agganciate a una griglia fissa di %1$.1f km prima di lasciare il telefono.</string>
+    <string name="coords_exact">Esatte: %1$s</string>
+    <string name="coords_sent">Inviate: %1$s</string>
+    <string name="coords_error">Scostamento: %1$.2f km</string>
+    <string name="build_card_title">Build</string>
+    <string name="build_version">Versione %1$s (%2$d) · %3$s</string>
+    <string name="build_sdk">Android API %1$d · target %2$d</string>
+    <string name="build_dynamic_color">Colori dinamici: %1$s</string>
+    <string name="yes">sì</string>
+    <string name="no">no</string>
+</resources>
