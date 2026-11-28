@@ -1,16 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name" translatable="false">Nimbus</string>
-    <string name="skeleton_subtitle">Milestone 1 · project skeleton</string>
-    <string name="privacy_card_title">Approximate location check</string>
-    <string name="privacy_card_body">Sample point (Guidonia Montecelio). This is what the app would send in “approximate” mode: the coordinates are snapped to a fixed %1$.1f km grid before leaving the phone.</string>
-    <string name="coords_exact">Exact: %1$s</string>
-    <string name="coords_sent">Sent: %1$s</string>
-    <string name="coords_error">Offset: %1$.2f km</string>
-    <string name="build_card_title">Build</string>
-    <string name="build_version">Version %1$s (%2$d) · %3$s</string>
-    <string name="build_sdk">Android API %1$d · target %2$d</string>
-    <string name="build_dynamic_color">Dynamic colors: %1$s</string>
-    <string name="yes">yes</string>
-    <string name="no">no</string>
 </resources>

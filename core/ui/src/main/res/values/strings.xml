@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wx_clear_sky">Clear sky</string>
+    <string name="wx_mainly_clear">Mainly clear</string>
+    <string name="wx_partly_cloudy">Partly cloudy</string>
+    <string name="wx_overcast">Overcast</string>
+    <string name="wx_fog">Fog</string>
+    <string name="wx_depositing_rime_fog">Freezing fog</string>
+    <string name="wx_drizzle_light">Light drizzle</string>
+    <string name="wx_drizzle_moderate">Drizzle</string>
+    <string name="wx_drizzle_dense">Dense drizzle</string>
+    <string name="wx_freezing_drizzle_light">Light freezing drizzle</string>
+    <string name="wx_freezing_drizzle_dense">Freezing drizzle</string>
+    <string name="wx_rain_slight">Light rain</string>
+    <string name="wx_rain_moderate">Rain</string>
+    <string name="wx_rain_heavy">Heavy rain</string>
+    <string name="wx_freezing_rain_light">Light freezing rain</string>
+    <string name="wx_freezing_rain_heavy">Freezing rain</string>
+    <string name="wx_snow_slight">Light snow</string>
+    <string name="wx_snow_moderate">Snow</string>
+    <string name="wx_snow_heavy">Heavy snow</string>
+    <string name="wx_snow_grains">Snow grains</string>
+    <string name="wx_rain_showers_slight">Light showers</string>
+    <string name="wx_rain_showers_moderate">Showers</string>
+    <string name="wx_rain_showers_violent">Violent showers</string>
+    <string name="wx_snow_showers_slight">Light snow showers</string>
+    <string name="wx_snow_showers_heavy">Snow showers</string>
+    <string name="wx_thunderstorm">Thunderstorm</string>
+    <string name="wx_thunderstorm_hail_slight">Thunderstorm with hail</string>
+    <string name="wx_thunderstorm_hail_heavy">Thunderstorm with heavy hail</string>
+    <string name="wx_unknown">Unknown</string>
+    <string-array name="compass_16">
+        <item>N</item>
+        <item>NNE</item>
+        <item>NE</item>
+        <item>ENE</item>
+        <item>E</item>
+        <item>ESE</item>
+        <item>SE</item>
+        <item>SSE</item>
+        <item>S</item>
+        <item>SSW</item>
+        <item>SW</item>
+        <item>WSW</item>
+        <item>W</item>
+        <item>WNW</item>
+        <item>NW</item>
+        <item>NNW</item>
+    </string-array>
+    <string name="wind_from">Wind from %1$s</string>
+</resources>

@@ -1,17 +1,43 @@
 package io.github.hunterfenix.nimbus.di
 
-import io.github.hunterfenix.nimbus.skeleton.SkeletonViewModel
+import io.github.hunterfenix.nimbus.BuildConfig
+import io.github.hunterfenix.nimbus.core.data.db.NimbusDatabase
+import io.github.hunterfenix.nimbus.core.data.repository.ForecastRepository
+import io.github.hunterfenix.nimbus.core.data.repository.LocationRepository
+import io.github.hunterfenix.nimbus.core.domain.refresh.RefreshPolicy
+import io.github.hunterfenix.nimbus.core.source.ForecastSource
+import io.github.hunterfenix.nimbus.core.source.GeocodingSource
+import io.github.hunterfenix.nimbus.core.source.http.HttpClientFactory
+import io.github.hunterfenix.nimbus.core.source.openmeteo.OpenMeteoConfig
+import io.github.hunterfenix.nimbus.core.source.openmeteo.OpenMeteoForecastSource
+import io.github.hunterfenix.nimbus.core.source.openmeteo.OpenMeteoGeocodingSource
+import io.github.hunterfenix.nimbus.feature.forecast.forecastFeatureModule
+import io.github.hunterfenix.nimbus.feature.locations.locationsFeatureModule
 import java.time.Clock
-import org.koin.core.module.dsl.viewModelOf
+import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
-/**
- * Grafo DI dell'app. Ogni milestone aggiungerà qui (o in moduli Koin per layer) le fonti,
- * i repository e i ViewModel. `AppModuleTest` verifica il grafo sulla JVM, così una
- * dipendenza mancante fa fallire i test invece di far crashare l'app all'avvio.
- */
+/** Rete e fonti dati: un solo HttpClient condiviso da tutte le fonti. */
+val networkModule = module {
+    single { HttpClientFactory.create(BuildConfig.VERSION_NAME) }
+    // Base URL configurabile: le impostazioni (milestone 8) sostituiranno queste lambda.
+    single { OpenMeteoConfig() }
+    single<ForecastSource> { OpenMeteoForecastSource(get(), get()) }
+    single<GeocodingSource> { OpenMeteoGeocodingSource(get(), get()) }
+}
+
+/** Persistenza e repository: singleton, così app e (in futuro) widget condividono cache e lock. */
+val dataModule = module {
+    single { NimbusDatabase.create(androidContext()) }
+    single { get<NimbusDatabase>().locationDao() }
+    single { get<NimbusDatabase>().forecastCacheDao() }
+    single { RefreshPolicy() }
+    single { LocationRepository(get(), get()) }
+    single { ForecastRepository(get(), get(), get(), get(), get()) }
+}
+
 val appModule = module {
     // Un Clock iniettato rende testabili TTL di cache e "aggiornato alle" (nei test: Clock.fixed).
     single<Clock> { Clock.systemDefaultZone() }
-    viewModelOf(::SkeletonViewModel)
+    includes(networkModule, dataModule, forecastFeatureModule, locationsFeatureModule)
 }

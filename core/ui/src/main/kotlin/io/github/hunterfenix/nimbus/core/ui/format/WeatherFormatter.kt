@@ -1,0 +1,99 @@
+package io.github.hunterfenix.nimbus.core.ui.format
+
+import io.github.hunterfenix.nimbus.core.domain.units.UnitConverter
+import io.github.hunterfenix.nimbus.core.model.PrecipitationUnit
+import io.github.hunterfenix.nimbus.core.model.PressureUnit
+import io.github.hunterfenix.nimbus.core.model.TemperatureUnit
+import io.github.hunterfenix.nimbus.core.model.UnitPreferences
+import io.github.hunterfenix.nimbus.core.model.WindSpeedUnit
+import java.text.NumberFormat
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.time.format.TextStyle
+import java.util.Locale
+import kotlin.math.roundToInt
+
+/**
+ * Formattazione di valori meteo secondo unità e lingua. Puro Kotlin/JVM (nessuna risorsa
+ * Android) così si può testare senza emulatore. Un valore null diventa "–": meglio dire
+ * "non disponibile" che mostrare 0.
+ */
+class WeatherFormatter(
+    private val units: UnitPreferences = UnitPreferences(),
+    private val locale: Locale = Locale.getDefault(),
+) {
+    private val oneDecimal = NumberFormat.getNumberInstance(locale).apply {
+        minimumFractionDigits = 0
+        maximumFractionDigits = 1
+    }
+    private val timeFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
+
+    fun temperature(c: Double?): String =
+        c?.let { "${UnitConverter.temperature(it, units.temperature).roundToInt()}°" } ?: DASH
+
+    fun temperatureWithUnit(c: Double?): String = c?.let {
+        val unit = if (units.temperature == TemperatureUnit.Celsius) "°C" else "°F"
+        "${UnitConverter.temperature(it, units.temperature).roundToInt()} $unit"
+    } ?: DASH
+
+    fun windSpeed(kmh: Double?): String = kmh?.let {
+        val v = UnitConverter.windSpeed(it, units.windSpeed)
+        val unit = when (units.windSpeed) {
+            WindSpeedUnit.KilometersPerHour -> "km/h"
+            WindSpeedUnit.MetersPerSecond -> "m/s"
+            WindSpeedUnit.Knots -> "kn"
+        }
+        "${v.roundToInt()} $unit"
+    } ?: DASH
+
+    fun precipitation(mm: Double?): String = mm?.let {
+        val v = UnitConverter.precipitation(it, units.precipitation)
+        when (units.precipitation) {
+            PrecipitationUnit.Millimeters -> "${oneDecimal.format(v)} mm"
+            PrecipitationUnit.Inches -> "${NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }.format(v)} in"
+        }
+    } ?: DASH
+
+    fun pressure(hPa: Double?): String = hPa?.let {
+        val v = UnitConverter.pressure(it, units.pressure)
+        when (units.pressure) {
+            PressureUnit.Hectopascal -> "${v.roundToInt()} hPa"
+            PressureUnit.MillimetersOfMercury -> "${v.roundToInt()} mmHg"
+        }
+    } ?: DASH
+
+    fun percent(p: Double?): String = p?.let { "${it.roundToInt()}%" } ?: DASH
+
+    fun uv(index: Double?): String = index?.let { oneDecimal.format(it) } ?: DASH
+
+    /** Visibilità: metri sotto 1 km, poi km senza decimali oltre 10 km. */
+    fun visibility(m: Double?): String = m?.let {
+        when {
+            it < 1000 -> "${(it / 10).roundToInt() * 10} m"
+            it < 10_000 -> "${oneDecimal.format(it / 1000)} km"
+            else -> "${(it / 1000).roundToInt()} km"
+        }
+    } ?: DASH
+
+    /** Ora nel fuso della LOCALITÀ (non del telefono): "14:00" in italiano, "2:00 PM" in inglese US. */
+    fun time(instant: Instant?, zone: ZoneId): String = instant?.let { timeFormat.format(it.atZone(zone)) } ?: DASH
+
+    fun hour(instant: Instant, zone: ZoneId): String = timeFormat.format(instant.atZone(zone))
+
+    fun weekdayShort(date: LocalDate): String =
+        date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale).replaceFirstChar { it.titlecase(locale) }
+
+    fun dayMonth(date: LocalDate): String = DateTimeFormatter.ofPattern("d MMM", locale).format(date)
+
+    fun durationHoursMinutes(seconds: Double?): String = seconds?.let {
+        val total = it.roundToInt() / 60
+        "%d h %02d min".format(locale, total / 60, total % 60)
+    } ?: DASH
+
+    companion object {
+        const val DASH = "–"
+    }
+}

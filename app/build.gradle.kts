@@ -1,6 +1,7 @@
 plugins {
     alias(libs.plugins.nimbus.android.application)
     alias(libs.plugins.nimbus.android.compose)
+    alias(libs.plugins.kotlin.serialization) // le route di Navigation 3 sono @Serializable
 }
 
 android {
@@ -8,8 +9,8 @@ android {
 
     defaultConfig {
         applicationId = "io.github.hunterfenix.nimbus"
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = 2
+        versionName = "0.2.0"
     }
 
     buildTypes {
@@ -65,12 +66,19 @@ android {
 dependencies {
     implementation(projects.core.domain)
     implementation(projects.core.source)
+    implementation(projects.core.data)
     implementation(projects.core.ui)
+    implementation(projects.feature.forecast)
+    implementation(projects.feature.locations)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    implementation(libs.kotlinx.serialization.json)
 
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.android)

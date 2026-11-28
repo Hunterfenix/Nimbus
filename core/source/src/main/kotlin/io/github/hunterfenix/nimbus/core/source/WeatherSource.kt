@@ -1,11 +1,14 @@
 package io.github.hunterfenix.nimbus.core.source
 
+import io.github.hunterfenix.nimbus.core.model.Forecast
+import io.github.hunterfenix.nimbus.core.model.GeoPoint
+import io.github.hunterfenix.nimbus.core.model.PlaceSearchResult
+
 /**
  * Contratto comune a tutte le fonti dati (ispirato all'idea di Breezy Weather, non al suo codice).
  *
  * Una fonte dichiara cosa sa fare tramite [capabilities] e implementa le interfacce
- * corrispondenti (es. ForecastSource, EnsembleSource, AlertSource...: arrivano dalla
- * milestone 2 in poi). Il repository sceglie la fonte per capacità, non per nome: aggiungere
+ * corrispondenti. Il repository sceglie la fonte per capacità, non per nome: aggiungere
  * una fonte nuova = una classe + una riga nel modulo DI, senza toccare UI o cache.
  */
 interface WeatherSource {
@@ -26,4 +29,23 @@ enum class Capability {
     Radar,
     Geocoding,
     Observation, // misure reali, es. la tua stazione meteo (milestone 8)
+}
+
+/**
+ * Fonte di previsioni. Il download ([fetchRaw]) e l'interpretazione ([parse]) sono separati
+ * di proposito: in cache si salva la risposta ORIGINALE del server, e la si reinterpreta a
+ * ogni lettura. Così un cambio del modello di dominio non richiede migrazioni del database,
+ * e la cache è sempre la "verità" ricevuta, utile anche per il debug.
+ */
+interface ForecastSource : WeatherSource {
+    /** @throws WeatherSourceException */
+    suspend fun fetchRaw(point: GeoPoint, modelId: String): String
+
+    /** @throws WeatherSourceException con [SourceError.Parse] se il contenuto non è valido. */
+    fun parse(raw: String): Forecast
+}
+
+interface GeocodingSource : WeatherSource {
+    /** @throws WeatherSourceException */
+    suspend fun search(query: String, language: String, count: Int = 10): List<PlaceSearchResult>
 }

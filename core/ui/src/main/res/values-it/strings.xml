@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="wx_clear_sky">Sereno</string>
+    <string name="wx_mainly_clear">Prevalentemente sereno</string>
+    <string name="wx_partly_cloudy">Parzialmente nuvoloso</string>
+    <string name="wx_overcast">Coperto</string>
+    <string name="wx_fog">Nebbia</string>
+    <string name="wx_depositing_rime_fog">Nebbia con brina</string>
+    <string name="wx_drizzle_light">Pioviggine debole</string>
+    <string name="wx_drizzle_moderate">Pioviggine</string>
+    <string name="wx_drizzle_dense">Pioviggine intensa</string>
+    <string name="wx_freezing_drizzle_light">Pioviggine gelata debole</string>
+    <string name="wx_freezing_drizzle_dense">Pioviggine gelata</string>
+    <string name="wx_rain_slight">Pioggia debole</string>
+    <string name="wx_rain_moderate">Pioggia</string>
+    <string name="wx_rain_heavy">Pioggia forte</string>
+    <string name="wx_freezing_rain_light">Pioggia gelata debole</string>
+    <string name="wx_freezing_rain_heavy">Pioggia gelata</string>
+    <string name="wx_snow_slight">Neve debole</string>
+    <string name="wx_snow_moderate">Neve</string>
+    <string name="wx_snow_heavy">Neve forte</string>
+    <string name="wx_snow_grains">Neve granulosa</string>
+    <string name="wx_rain_showers_slight">Rovesci deboli</string>
+    <string name="wx_rain_showers_moderate">Rovesci</string>
+    <string name="wx_rain_showers_violent">Rovesci violenti</string>
+    <string name="wx_snow_showers_slight">Rovesci di neve deboli</string>
+    <string name="wx_snow_showers_heavy">Rovesci di neve</string>
+    <string name="wx_thunderstorm">Temporale</string>
+    <string name="wx_thunderstorm_hail_slight">Temporale con grandine</string>
+    <string name="wx_thunderstorm_hail_heavy">Temporale con grandine forte</string>
+    <string name="wx_unknown">Sconosciuto</string>
+    <string-array name="compass_16">
+        <item>N</item>
+        <item>NNE</item>
+        <item>NE</item>
+        <item>ENE</item>
+        <item>E</item>
+        <item>ESE</item>
+        <item>SE</item>
+        <item>SSE</item>
+        <item>S</item>
+        <item>SSO</item>
+        <item>SO</item>
+        <item>OSO</item>
+        <item>O</item>
+        <item>ONO</item>
+        <item>NO</item>
+        <item>NNO</item>
+    </string-array>
+    <string name="wind_from">Vento da %1$s</string>
+</resources>

@@ -5,10 +5,10 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import io.github.hunterfenix.nimbus.core.ui.theme.NimbusTheme
-import io.github.hunterfenix.nimbus.skeleton.SkeletonScreen
+import io.github.hunterfenix.nimbus.navigation.NimbusNavigation
 
 /**
- * Unica Activity: tutta la navigazione sarà in Compose (Navigation 3, dalla milestone 2).
+ * Unica Activity: tutta la navigazione è in Compose (Navigation 3).
  * ComponentActivity e non AppCompatActivity: con Compose AppCompat non serve e pesa.
  */
 class MainActivity : ComponentActivity() {
@@ -19,7 +19,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             NimbusTheme {
-                SkeletonScreen()
+                NimbusNavigation()
             }
         }
     }

@@ -1,0 +1,107 @@
+package io.github.hunterfenix.nimbus.feature.forecast
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.hunterfenix.nimbus.core.domain.forecast.ForecastSelectors
+import io.github.hunterfenix.nimbus.core.model.UnitPreferences
+import io.github.hunterfenix.nimbus.core.ui.format.WeatherFormatter
+import org.koin.androidx.compose.koinViewModel
+import org.koin.core.parameter.parametersOf
+
+@Composable
+fun ForecastPage(locationId: Long, isActive: Boolean) {
+    // Chiave per località: ogni pagina ha il suo ViewModel, che sopravvive alla rotazione.
+    val viewModel: ForecastViewModel = koinViewModel(key = "forecast-$locationId") { parametersOf(locationId) }
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    // Quando la pagina è visibile E l'app torna in primo piano → refresh "educato" (rispetta TTL).
+    LifecycleStartEffect(isActive) {
+        if (isActive) viewModel.refresh()
+        onStopOrDispose { }
+    }
+
+    ForecastContent(state, onRefresh = { viewModel.refresh(force = true) })
+}
+
+/** Contenuto senza stato: riceve tutto da [ui]. È ciò che renderizzano gli screenshot test. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ForecastContent(ui: ForecastUiState, onRefresh: () -> Unit, units: UnitPreferences = UnitPreferences()) {
+    val locale = LocalConfiguration.current.locales[0]
+    val fmt = remember(locale, units) { WeatherFormatter(units, locale) }
+    val data = ui.data
+    val forecast = data.forecast
+
+    PullToRefreshBox(isRefreshing = data.isRefreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
+        when {
+            data.isLoading -> Unit
+            forecast == null -> NoData(data.isRefreshing, data.error)
+            else -> {
+                val hours = ForecastSelectors.upcomingHours(forecast, ui.now, 48)
+                val today = ForecastSelectors.today(forecast, ui.now)
+                val currentHour = ForecastSelectors.currentHour(forecast, ui.now)
+                val nowcast = ForecastSelectors.nowcastSteps(forecast, ui.now)
+                val days = ForecastSelectors.upcomingDays(forecast, ui.now)
+                LazyColumn(
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    item { StatusLine(data.fetchedAt, ui.now, data.error, forecast.zone, fmt) }
+                    item { CurrentHeader(forecast.current, currentHour, today, fmt) }
+                    ForecastSelectors.summarizeNowcast(nowcast)?.let { summary ->
+                        item { NowcastCard(summary, nowcast, forecast.zone, fmt) }
+                    }
+                    item { HourlyCard(hours, forecast.zone, fmt) }
+                    item { DetailsGrid(forecast, currentHour, today, ui.now, fmt) }
+                    item { DailyCard(days, ui.now, forecast.zone, fmt) }
+                    item { Footer(forecast, data.location?.modelId) }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun NoData(refreshing: Boolean, error: io.github.hunterfenix.nimbus.core.source.SourceError?) {
+    // verticalScroll: il pull-to-refresh intercetta lo scroll del figlio; senza, il gesto non parte.
+    Box(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(32.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (refreshing || error == null) {
+                CircularProgressIndicator()
+                Text(stringResource(R.string.loading_first), style = MaterialTheme.typography.bodyMedium)
+            } else {
+                Text(
+                    errorMessage(error),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Text(stringResource(R.string.pull_to_retry), style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+    }
+}

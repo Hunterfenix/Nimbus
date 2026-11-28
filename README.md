@@ -4,7 +4,7 @@ App meteo Android nativa, open source (GPL-3.0), orientata a **privacy** e **acc
 Unisce la leggerezza e i permessi minimi di Cirrus con la ricchezza di fonti di Breezy Weather, e aggiunge
 **confronto multi-modello** e **incertezza delle previsioni** (ensemble).
 
-> Stato: **milestone 1** (scheletro del progetto). Setup e installazione: [docs/setup-arch.md](docs/setup-arch.md).
+> Stato: **milestone 2** (previsioni Open-Meteo, località manuali, cache offline). Setup e installazione: [docs/setup-arch.md](docs/setup-arch.md).
 
 ## Principi
 
@@ -21,11 +21,29 @@ Unisce la leggerezza e i permessi minimi di Cirrus con la ricchezza di fonti di 
 :core:domain    Kotlin puro — logica: privacy coordinate, unione "Auto Italia", affidabilità ensemble, profili
 :core:source    Kotlin puro + Ktor — interfaccia WeatherSource e fonti (Open-Meteo, RainViewer, MeteoAlarm, …)
 :core:ui        Android — tema Material 3 (colori dinamici), componenti, grafici in Canvas
+:core:data      Android — Room (località + cache previsioni gzip), repository "stale-while-revalidate"
+:feature:forecast   pager delle località, condizioni attuali, prossime 2 h, 48 h, 16 giorni
+:feature:locations  ricerca (geocoding), aggiunta, ordinamento, eliminazione
 build-logic     convention plugin Gradle condivisi (android.application/library/compose, jvm.library)
 ```
 
-In arrivo: `:core:data` (Room, DataStore, repository; M2), `:feature:*` (forecast, compare, radar, profiles,
-settings) e `:widget` (Glance; M5).
+In arrivo: `:feature:compare`, `:feature:radar`, `:feature:profiles`, `:feature:settings` e `:widget` (Glance; M5).
+
+### Flusso dati
+
+```
+UI ──observe──▶ ForecastRepository ──Flow──▶ Room (JSON originale, gzip)   ◀── unica fonte per la UI
+                      │ refresh()
+                      ▼
+                RefreshPolicy (TTL 30 min · max 1 forzato/min · backoff esponenziale · pausa 30 min dopo 429)
+                      │ Fetch
+                      ▼
+                ForecastSource (Open-Meteo: 1 richiesta per località con tutte le variabili)
+```
+
+- All'avvio si vede subito la cache, anche offline; poi si aggiorna solo se serve.
+- Un `Mutex` per località: app e (in futuro) widget che chiedono insieme fanno un solo download.
+- Si salva la risposta originale e la si reinterpreta a ogni lettura: niente migrazioni del DB se cambia il modello.
 
 Le dipendenze vanno in una sola direzione: `app → feature → data → source/domain → model`.
 I tre moduli `core` "puri" non vedono Android: i test girano sulla JVM in pochi secondi.
@@ -41,6 +59,14 @@ I tre moduli `core` "puri" non vedono Android: i test girano sulla JVM in pochi 
 | Navigazione | Navigation 3 | API nativa Compose, back stack come semplice lista di stato |
 | Grafici | Compose Canvas a mano | Bande d'incertezza, frecce vento, strisce nubi: fuori dal modello di Vico; 0 KB in più |
 | Mappe | MapLibre Native (M4) | Rendering GPU, layer raster con opacità, open source BSD |
+
+## Test
+
+```
+./gradlew test                                   # unit test JVM (dominio, parser, repository, DI)
+./gradlew :feature:forecast:recordRoborazziDebug # screenshot della schermata in src/test/screenshots/
+./gradlew :feature:forecast:verifyRoborazziDebug # fallisce se la UI cambia rispetto agli screenshot salvati
+```
 
 ## Build
 

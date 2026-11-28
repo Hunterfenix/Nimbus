@@ -1,4 +1,4 @@
-// Tema Material 3, componenti condivisi e (dalla milestone 2) i grafici disegnati in Canvas.
+// Tema Material 3, icone meteo, formattazione e (dalla milestone 3) i grafici disegnati in Canvas.
 plugins {
     alias(libs.plugins.nimbus.android.library)
     alias(libs.plugins.nimbus.android.compose)
@@ -9,6 +9,9 @@ android {
 }
 
 dependencies {
+    api(projects.core.model)
+    implementation(projects.core.domain)
     api(libs.androidx.compose.ui)
     api(libs.androidx.compose.material3)
+    api(libs.androidx.compose.material.icons.core)
 }

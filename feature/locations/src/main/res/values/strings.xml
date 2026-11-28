@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="locations_title">Locations</string>
+    <string name="search_hint">Search a city or town</string>
+    <string name="search_no_results">No places found</string>
+    <string name="search_error_network">No connection: search needs the internet</string>
+    <string name="search_error_rate_limited">Too many requests to the search service, try again later</string>
+    <string name="search_error_generic">Search failed, try again</string>
+    <string name="locations_empty">No saved locations yet. Search one above.</string>
+    <string name="delete_title">Delete %1$s?</string>
+    <string name="delete_body">The location and its cached forecast will be removed from this device.</string>
+    <string name="action_back">Back</string>
+    <string name="action_clear">Clear search</string>
+    <string name="action_add">Add</string>
+    <string name="action_delete">Delete</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete_named">Delete %1$s</string>
+    <string name="action_move_up">Move %1$s up</string>
+    <string name="action_move_down">Move %1$s down</string>
+    <string name="geocoding_attribution">Search: Open-Meteo Geocoding API, data © GeoNames (CC BY 4.0). Only the text you type is sent.</string>
+</resources>

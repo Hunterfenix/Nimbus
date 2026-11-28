@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="locations_title">Località</string>
+    <string name="search_hint">Cerca una città o un paese</string>
+    <string name="search_no_results">Nessuna località trovata</string>
+    <string name="search_error_network">Nessuna connessione: la ricerca richiede internet</string>
+    <string name="search_error_rate_limited">Troppe richieste al servizio di ricerca, riprova più tardi</string>
+    <string name="search_error_generic">Ricerca non riuscita, riprova</string>
+    <string name="locations_empty">Nessuna località salvata. Cercane una qui sopra.</string>
+    <string name="delete_title">Eliminare %1$s?</string>
+    <string name="delete_body">La località e la sua previsione in cache verranno rimosse da questo dispositivo.</string>
+    <string name="action_back">Indietro</string>
+    <string name="action_clear">Cancella ricerca</string>
+    <string name="action_add">Aggiungi</string>
+    <string name="action_delete">Elimina</string>
+    <string name="action_cancel">Annulla</string>
+    <string name="action_delete_named">Elimina %1$s</string>
+    <string name="action_move_up">Sposta %1$s in su</string>
+    <string name="action_move_down">Sposta %1$s in giù</string>
+    <string name="geocoding_attribution">Ricerca: Open-Meteo Geocoding API, dati © GeoNames (CC BY 4.0). Viene inviato solo il testo che scrivi.</string>
+</resources>

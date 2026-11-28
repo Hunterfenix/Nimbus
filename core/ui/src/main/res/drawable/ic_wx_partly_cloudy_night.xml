@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Poco nuvoloso (notte) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="24" android:viewportHeight="24">
+    <group android:translateX="-0.5" android:translateY="-0.5" android:scaleX="0.6" android:scaleY="0.6">
+    <path android:fillColor="#FFE9C46A" android:pathData="M14.5,3 A9,9 0 1 0 21,15.5 A7.2,7.2 0 1 1 14.5,3 Z" />
+    </group>
+    <group android:translateX="1.5" android:translateY="1.5" android:scaleX="0.9" android:scaleY="0.9">
+    <path android:fillColor="#FF9AA8B5" android:pathData="M7,18 H17.5 A3.5,3.5 0 0 0 17.5,11 A5.5,5.5 0 0 0 7,9.8 A4.1,4.1 0 0 0 7,18 Z" />
+    </group>
+</vector>
