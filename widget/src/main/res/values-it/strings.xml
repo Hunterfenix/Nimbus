@@ -8,4 +8,7 @@
     <string name="widget_today">Oggi</string>
     <string name="widget_no_location">Apri Nimbus per scegliere una località</string>
     <string name="widget_no_data">Nessun dato per ora</string>
+    <string name="widget_radar_name">Nimbus · radar</string>
+    <string name="widget_radar_description">Radar pioggia attorno alla località principale</string>
+    <string name="widget_radar_loading">Carico il radar…</string>
 </resources>

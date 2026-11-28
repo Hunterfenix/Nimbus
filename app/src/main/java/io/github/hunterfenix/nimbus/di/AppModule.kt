@@ -27,7 +27,14 @@ import io.github.hunterfenix.nimbus.core.source.openmeteo.OpenMeteoGeocodingSour
 import io.github.hunterfenix.nimbus.feature.forecast.forecastFeatureModule
 import io.github.hunterfenix.nimbus.feature.locations.locationsFeatureModule
 import io.github.hunterfenix.nimbus.widget.WidgetUpdater
+import io.github.hunterfenix.nimbus.core.data.repository.RadarRepository
+import io.github.hunterfenix.nimbus.core.model.RadarProvider
+import io.github.hunterfenix.nimbus.core.source.radar.DpcRadarSource
+import io.github.hunterfenix.nimbus.core.source.radar.RadarSource
+import io.github.hunterfenix.nimbus.core.source.radar.RainViewerApiSource
+import io.github.hunterfenix.nimbus.feature.radar.radarFeatureModule
 import java.time.Clock
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -44,6 +51,24 @@ val networkModule = module {
     single<EnsembleSource> { OpenMeteoEnsembleSource(get(), get()) }
     single<ComparisonSource> { OpenMeteoComparisonSource(get(), get()) }
     single<ModelRunSource> { OpenMeteoModelRunSource(get(), get()) }
+    // Radar: LibreWXR e RainViewer parlano la stessa API (RainViewer v2), il DPC è un WMS.
+    single {
+        val settings = get<SettingsRepository>()
+        mapOf(
+            RadarProvider.LibreWxr to RainViewerApiSource(
+                get(), RadarProvider.LibreWxr,
+                // URL letto a ogni richiesta: l'istanza self-hosted si potrà impostare senza riavvii.
+                metadataUrl = { settings.radar.first().libreWxrUrl },
+                maxZoom = 12, attribution = "LibreWXR (OPERA, Radar-DPC CC BY-SA, …)",
+            ),
+            RadarProvider.RainViewer to RainViewerApiSource(
+                get(), RadarProvider.RainViewer, { RainViewerApiSource.RAINVIEWER_PUBLIC },
+                maxZoom = 7, attribution = "RainViewer",
+            ),
+            RadarProvider.Dpc to DpcRadarSource(get(), get()),
+        )
+    }
+    single { RadarRepository(get(), get()) }
 }
 
 /** Persistenza e repository: singleton, così app e (in futuro) widget condividono cache e lock. */
@@ -76,5 +101,5 @@ val dataModule = module {
 val appModule = module {
     // Un Clock iniettato rende testabili TTL di cache e "aggiornato alle" (nei test: Clock.fixed).
     single<Clock> { Clock.systemDefaultZone() }
-    includes(networkModule, dataModule, forecastFeatureModule, locationsFeatureModule)
+    includes(networkModule, dataModule, forecastFeatureModule, locationsFeatureModule, radarFeatureModule)
 }

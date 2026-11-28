@@ -9,7 +9,9 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.hunterfenix.nimbus.feature.forecast.ForecastHomeScreen
 import io.github.hunterfenix.nimbus.feature.forecast.compare.CompareScreen
+import io.github.hunterfenix.nimbus.BuildConfig
 import io.github.hunterfenix.nimbus.feature.locations.LocationsScreen
+import io.github.hunterfenix.nimbus.feature.radar.RadarScreen
 import kotlinx.serialization.Serializable
 
 /**
@@ -26,9 +28,12 @@ data object LocationsRoute : NavKey
 @Serializable
 data class CompareRoute(val locationId: Long) : NavKey
 
+@Serializable
+data class RadarRoute(val focusLocationId: Long? = null) : NavKey
+
 @Composable
-fun NimbusNavigation() {
-    val backStack = rememberNavBackStack(HomeRoute())
+fun NimbusNavigation(openRadar: Boolean = false) {
+    val backStack = if (openRadar) rememberNavBackStack(HomeRoute(), RadarRoute()) else rememberNavBackStack(HomeRoute())
 
     NavDisplay(
         backStack = backStack,
@@ -46,6 +51,14 @@ fun NimbusNavigation() {
                     targetLocationId = key.targetLocationId,
                     onOpenLocations = { backStack.add(LocationsRoute) },
                     onOpenCompare = { id -> backStack.add(CompareRoute(id)) },
+                    onOpenRadar = { id -> backStack.add(RadarRoute(id)) },
+                )
+            }
+            entry<RadarRoute> { key ->
+                RadarScreen(
+                    focusLocationId = key.focusLocationId,
+                    userAgent = "Nimbus/${BuildConfig.VERSION_NAME}",
+                    onBack = { backStack.removeLastOrNull() },
                 )
             }
             entry<CompareRoute> { key ->

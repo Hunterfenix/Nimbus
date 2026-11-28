@@ -96,4 +96,5 @@
     <string name="agree_wet" tools:ignore="PluralsCandidate">%1$d models agree: rain, %2$s to %3$s</string>
     <string name="diverge_rain">models disagree on rain: wet for %1$s (up to %2$s)</string>
     <string name="diverge_temp">Highs range from %1$s to %2$s.</string>
+    <string name="action_radar">Rain radar</string>
 </resources>

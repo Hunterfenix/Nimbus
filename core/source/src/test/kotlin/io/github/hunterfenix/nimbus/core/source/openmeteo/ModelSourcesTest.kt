@@ -136,6 +136,6 @@ class ModelSourcesTest {
         val client = HttpClientFactory.create("t", MockEngine { seen = it; respond(fixture("meta_icon2i_real.json"), HttpStatusCode.OK) }, 1)
         OpenMeteoModelRunSource(client, OpenMeteoConfig({ "http://homelab:8080" })).latestRun(WeatherModels.GFS)
         assertEquals("/data/ncep_gfs013/static/meta.json", seen!!.url.encodedPath)
-        assertEquals("homelab", seen!!.url.host)
+        assertEquals("homelab", seen.url.host)
     }
 }

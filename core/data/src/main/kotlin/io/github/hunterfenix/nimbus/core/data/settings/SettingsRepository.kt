@@ -4,7 +4,10 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.hunterfenix.nimbus.core.model.RadarProvider
+import io.github.hunterfenix.nimbus.core.source.radar.RainViewerApiSource
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.hunterfenix.nimbus.core.model.LocationMode
 import kotlinx.coroutines.flow.Flow
@@ -30,7 +33,35 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[LOCATION_MODE] = mode.name }
     }
 
+    /** Impostazioni del radar. */
+    data class RadarSettings(
+        val provider: RadarProvider = RadarProvider.LibreWxr,
+        /** 0..1: trasparenza dello strato radar sulla mappa. */
+        val opacity: Float = 0.75f,
+        /** Metadati LibreWXR: pubblico di default, oppure la tua istanza self-hosted. */
+        val libreWxrUrl: String = RainViewerApiSource.LIBREWXR_PUBLIC,
+    )
+
+    val radar: Flow<RadarSettings> = store.data.map { prefs ->
+        RadarSettings(
+            provider = RadarProvider.fromId(prefs[RADAR_PROVIDER]),
+            opacity = prefs[RADAR_OPACITY] ?: 0.75f,
+            libreWxrUrl = prefs[LIBREWXR_URL] ?: RainViewerApiSource.LIBREWXR_PUBLIC,
+        )
+    }
+
+    suspend fun setRadarProvider(p: RadarProvider) {
+        store.edit { it[RADAR_PROVIDER] = p.id }
+    }
+
+    suspend fun setRadarOpacity(v: Float) {
+        store.edit { it[RADAR_OPACITY] = v.coerceIn(0.1f, 1f) }
+    }
+
     private companion object {
         val LOCATION_MODE = stringPreferencesKey("location_mode")
+        val RADAR_PROVIDER = stringPreferencesKey("radar_provider")
+        val RADAR_OPACITY = floatPreferencesKey("radar_opacity")
+        val LIBREWXR_URL = stringPreferencesKey("librewxr_url")
     }
 }

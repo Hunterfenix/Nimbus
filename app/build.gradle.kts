@@ -9,8 +9,8 @@ android {
 
     defaultConfig {
         applicationId = "io.github.hunterfenix.nimbus"
-        versionCode = 5
-        versionName = "0.4.1"
+        versionCode = 6
+        versionName = "0.5.0"
     }
 
     buildTypes {
@@ -76,6 +76,7 @@ dependencies {
     implementation(projects.feature.forecast)
     implementation(projects.feature.locations)
     implementation(projects.widget)
+    implementation(projects.feature.radar)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

@@ -12,6 +12,7 @@ dependencies {
     implementation(projects.core.data)
     implementation(projects.core.ui)
     implementation(libs.androidx.glance.appwidget)
+    implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.glance.material3)
     implementation(libs.androidx.work.runtime.ktx)
     implementation(platform(libs.koin.bom))

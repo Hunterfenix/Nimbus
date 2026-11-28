@@ -14,5 +14,17 @@ sarà elencato qui (file, progetto, commit di origine, licenza) e indicato in un
 Dati meteo e servizi (attribuzione mostrata anche nell'app)
 -----------------------------------------------------------
   - Open-Meteo (open-meteo.com): API sotto licenza AGPL-3.0, dati CC BY 4.0.
-  - Fonti aggiunte nelle milestone successive (RainViewer, MeteoAlarm, OpenStreetMap...)
-    verranno elencate qui con le relative condizioni d'uso.
+  - Open-Meteo Ensemble/Geocoding API: come sopra; geocoding basato su GeoNames (CC BY 4.0).
+  - OpenStreetMap (tile.openstreetmap.org): dati © OpenStreetMap contributors, ODbL 1.0.
+    Uso dei tile secondo la Tile Usage Policy della OSMF (User-Agent identificativo, cache).
+  - LibreWXR (api.librewxr.net): servizio radar; il codice del server è AGPL-3.0 (non incluso
+    in questa app), i dati hanno la licenza delle singole fonti (OPERA, Radar-DPC, NOAA, …).
+  - Radar-DPC, Dipartimento della Protezione Civile: CC BY-SA ("Radar-DPC").
+  - RainViewer (api.rainviewer.com): API gratuita per uso personale, con attribuzione.
+
+Librerie di terze parti (incluse nell'APK)
+------------------------------------------
+  - MapLibre Native Android: BSD-2-Clause.
+  - AndroidX, Jetpack Compose, Glance, Room, WorkManager, DataStore: Apache-2.0.
+  - Kotlin, kotlinx.coroutines, kotlinx.serialization, Ktor: Apache-2.0.
+  - OkHttp: Apache-2.0. Koin: Apache-2.0.

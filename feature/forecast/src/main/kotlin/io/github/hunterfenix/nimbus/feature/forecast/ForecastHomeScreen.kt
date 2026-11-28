@@ -45,6 +45,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -64,6 +65,7 @@ fun ForecastHomeScreen(
     targetLocationId: Long?,
     onOpenLocations: () -> Unit,
     onOpenCompare: (Long) -> Unit = {},
+    onOpenRadar: (Long?) -> Unit = {},
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val locations by viewModel.locations.collectAsStateWithLifecycle()
@@ -92,7 +94,7 @@ fun ForecastHomeScreen(
             onUseLocation = { requestMode(LocationMode.Approximate) },
             onSearch = onOpenLocations,
         )
-        else -> LocationsPager(list, targetLocationId, status, mode ?: LocationMode.Off, onOpenLocations, onOpenCompare)
+        else -> LocationsPager(list, targetLocationId, status, mode ?: LocationMode.Off, onOpenLocations, onOpenCompare, onOpenRadar)
     }
 }
 
@@ -114,6 +116,7 @@ private fun LocationsPager(
     mode: LocationMode,
     onOpenLocations: () -> Unit,
     onOpenCompare: (Long) -> Unit,
+    onOpenRadar: (Long?) -> Unit,
 ) {
     val pager = rememberPagerState { list.size }
     // Porta il pager sulla località richiesta una sola volta (non a ogni ricomposizione).
@@ -145,6 +148,9 @@ private fun LocationsPager(
                     }
                 },
                 actions = {
+                    IconButton(onClick = { onOpenRadar(current.id) }) {
+                        Icon(painterResource(UiR.drawable.ic_radar), stringResource(R.string.action_radar))
+                    }
                     IconButton(onClick = onOpenLocations) {
                         Icon(Icons.AutoMirrored.Filled.List, stringResource(R.string.action_locations))
                     }

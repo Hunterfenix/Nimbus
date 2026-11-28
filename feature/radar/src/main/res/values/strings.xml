@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radar_title">Radar</string>
+    <string name="radar_back">Back</string>
+    <string name="radar_time">Radar time</string>
+    <string name="radar_frame_observed">%1$s (%2$s) · observed</string>
+    <string name="radar_frame_nowcast">%1$s (%2$s) · forecast</string>
+    <string name="radar_play">Play animation</string>
+    <string name="radar_pause">Pause animation</string>
+    <string name="radar_refresh">Reload radar</string>
+    <string name="radar_opacity">Opacity</string>
+    <string name="radar_provider_librewxr">LibreWXR</string>
+    <string name="radar_provider_rainviewer">RainViewer</string>
+    <string name="radar_provider_dpc">Civil Protection (Italy)</string>
+    <string name="radar_attribution">Radar: %1$s · Map © OpenStreetMap contributors</string>
+    <string name="radar_open_dpc">Open DPC radar</string>
+    <string name="radar_error_network">No connection: radar unavailable</string>
+    <string name="radar_error_rate">Too many requests to the radar service, try again later</string>
+    <string name="radar_error_generic">Radar data not available right now</string>
+    <string name="radar_open">Rain radar</string>
+</resources>

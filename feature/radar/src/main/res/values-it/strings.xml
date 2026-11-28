@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="radar_title">Radar</string>
+    <string name="radar_back">Indietro</string>
+    <string name="radar_time">Orario del radar</string>
+    <string name="radar_frame_observed">%1$s (%2$s) · osservato</string>
+    <string name="radar_frame_nowcast">%1$s (%2$s) · previsione</string>
+    <string name="radar_play">Avvia animazione</string>
+    <string name="radar_pause">Ferma animazione</string>
+    <string name="radar_refresh">Ricarica radar</string>
+    <string name="radar_opacity">Opacità</string>
+    <string name="radar_provider_librewxr">LibreWXR</string>
+    <string name="radar_provider_rainviewer">RainViewer</string>
+    <string name="radar_provider_dpc">Protezione Civile (Italia)</string>
+    <string name="radar_attribution">Radar: %1$s · Mappa © OpenStreetMap contributors</string>
+    <string name="radar_open_dpc">Apri radar DPC</string>
+    <string name="radar_error_network">Nessuna connessione: radar non disponibile</string>
+    <string name="radar_error_rate">Troppe richieste al servizio radar, riprova più tardi</string>
+    <string name="radar_error_generic">Dati radar non disponibili al momento</string>
+    <string name="radar_open">Radar pioggia</string>
+</resources>

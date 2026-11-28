@@ -6,6 +6,8 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import io.github.hunterfenix.nimbus.core.ui.theme.NimbusTheme
 import io.github.hunterfenix.nimbus.navigation.NimbusNavigation
+import io.github.hunterfenix.nimbus.widget.radar.EXTRA_OPEN
+import io.github.hunterfenix.nimbus.widget.radar.OPEN_RADAR
 
 /**
  * Unica Activity: tutta la navigazione è in Compose (Navigation 3).
@@ -17,9 +19,11 @@ class MainActivity : ComponentActivity() {
         // e gli inset li gestisce lo Scaffold.
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        // Tap sul widget radar → si apre direttamente la mappa.
+        val openRadar = intent?.getStringExtra(EXTRA_OPEN) == OPEN_RADAR
         setContent {
             NimbusTheme {
-                NimbusNavigation()
+                NimbusNavigation(openRadar = openRadar)
             }
         }
     }

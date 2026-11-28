@@ -96,4 +96,5 @@
     <string name="agree_wet" tools:ignore="PluralsCandidate">%1$d modelli concordano: pioggia, da %2$s a %3$s</string>
     <string name="diverge_rain">i modelli divergono sulla pioggia: piove per %1$s (fino a %2$s)</string>
     <string name="diverge_temp">Massime tra %1$s e %2$s.</string>
+    <string name="action_radar">Radar pioggia</string>
 </resources>

@@ -4,7 +4,7 @@ App meteo Android nativa, open source (GPL-3.0), orientata a **privacy** e **acc
 Unisce la leggerezza e i permessi minimi di Cirrus con la ricchezza di fonti di Breezy Weather, e aggiunge
 **confronto multi-modello** e **incertezza delle previsioni** (ensemble).
 
-> Stato: **milestone 3** (modelli, Auto Italia, ensemble, confronto) + posizione automatica e widget. Setup e installazione: [docs/setup-arch.md](docs/setup-arch.md).
+> Stato: **milestone 4** (radar) + milestone 3 (modelli, ensemble, confronto), posizione automatica e widget. Setup e installazione: [docs/setup-arch.md](docs/setup-arch.md).
 
 ## Principi
 
@@ -24,7 +24,8 @@ Unisce la leggerezza e i permessi minimi di Cirrus con la ricchezza di fonti di 
 :core:data      Android — Room (località + cache previsioni gzip), repository "stale-while-revalidate"
 :feature:forecast   pager delle località, condizioni attuali, prossime 2 h, 48 h, 16 giorni
 :feature:locations  ricerca (geocoding), aggiunta, ordinamento, eliminazione, modalità posizione
-:widget         widget Glance (compatto, orario) + worker WorkManager di aggiornamento orario
+:feature:radar  mappa radar MapLibre + tile OSM, animazione, opacità, sorgenti selezionabili
+:widget         widget Glance (compatto, orario, radar) + worker WorkManager
 build-logic     convention plugin Gradle condivisi (android.application/library/compose, jvm.library)
 ```
 
@@ -43,6 +44,18 @@ In arrivo: `:feature:compare`, `:feature:radar`, `:feature:profiles`, `:feature:
 - **Ora della corsa** dal `meta.json` di ciascun modello.
 
 TTL: previsione 30 min · ensemble 3 h · confronto 1 h (solo quando lo apri).
+
+### Radar
+
+| Sorgente | Frame | Zoom max | Note |
+|---|---|---|---|
+| LibreWXR (default) | 2 h passate + 60 min nowcast, ogni 10' | 12 | API compatibile RainViewer v2, self-hostable; in Italia usa il composito DPC |
+| RainViewer | 2 h passate | 7 | uso personale, un solo schema colore |
+| Protezione Civile | 2 h, ogni 10' (dati ogni 5', ~15' di ritardo) | 12 | WMS EPSG:3857 con `time`, solo Italia, CC BY-SA |
+
+Ogni frame è uno strato raster MapLibre già caricato: l'animazione cambia solo l'opacità.
+Il widget radar compone mappa OSM (in cache su file) + ultimo frame osservato in un worker ogni 15 min,
+attivo solo mentre il widget è sulla home.
 
 ### Permessi
 
