@@ -38,7 +38,7 @@ class OpenMeteoSourcesHttpTest {
         var seen: HttpRequestData? = null
         val (forecast, _) = sources { req -> seen = req; respond(fixture("forecast_guidonia_synthetic.json"), HttpStatusCode.OK, json) }
 
-        forecast.fetchRaw(GeoPoint(41.99362, 12.72238), "italia_meteo_arpae_icon_2i")
+        forecast.fetchRaw(GeoPoint(41.99362, 12.72238), "dwd_icon_eu")
 
         val url = seen!!.url
         assertEquals("meteo.example.lan", url.host)
@@ -48,7 +48,7 @@ class OpenMeteoSourcesHttpTest {
         assertEquals("unixtime", url.parameters["timeformat"])
         assertEquals("auto", url.parameters["timezone"])
         assertEquals("16", url.parameters["forecast_days"])
-        assertEquals("italia_meteo_arpae_icon_2i", url.parameters["models"])
+        assertEquals("dwd_icon_eu", url.parameters["models"])
         assertTrue(url.parameters["hourly"]!!.split(",").containsAll(listOf("temperature_2m", "cloud_cover_low", "dew_point_2m")))
         assertEquals("Nimbus/test", seen.headers[HttpHeaders.UserAgent])
     }

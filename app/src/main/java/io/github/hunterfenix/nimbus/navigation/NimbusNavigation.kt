@@ -8,6 +8,7 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import io.github.hunterfenix.nimbus.feature.forecast.ForecastHomeScreen
+import io.github.hunterfenix.nimbus.feature.forecast.compare.CompareScreen
 import io.github.hunterfenix.nimbus.feature.locations.LocationsScreen
 import kotlinx.serialization.Serializable
 
@@ -21,6 +22,9 @@ data class HomeRoute(val targetLocationId: Long? = null) : NavKey
 
 @Serializable
 data object LocationsRoute : NavKey
+
+@Serializable
+data class CompareRoute(val locationId: Long) : NavKey
 
 @Composable
 fun NimbusNavigation() {
@@ -41,7 +45,11 @@ fun NimbusNavigation() {
                 ForecastHomeScreen(
                     targetLocationId = key.targetLocationId,
                     onOpenLocations = { backStack.add(LocationsRoute) },
+                    onOpenCompare = { id -> backStack.add(CompareRoute(id)) },
                 )
+            }
+            entry<CompareRoute> { key ->
+                CompareScreen(locationId = key.locationId, onBack = { backStack.removeLastOrNull() })
             }
             entry<LocationsRoute> {
                 LocationsScreen(

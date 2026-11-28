@@ -6,7 +6,16 @@ import io.github.hunterfenix.nimbus.core.data.location.AndroidDeviceLocationProv
 import io.github.hunterfenix.nimbus.core.data.location.DeviceLocationController
 import io.github.hunterfenix.nimbus.core.data.location.DeviceLocationProvider
 import io.github.hunterfenix.nimbus.core.data.settings.SettingsRepository
+import io.github.hunterfenix.nimbus.core.data.repository.CompareRepository
+import io.github.hunterfenix.nimbus.core.data.repository.DatasetCache
 import io.github.hunterfenix.nimbus.core.data.repository.ForecastRepository
+import io.github.hunterfenix.nimbus.core.data.repository.ModelRunRepository
+import io.github.hunterfenix.nimbus.core.source.ComparisonSource
+import io.github.hunterfenix.nimbus.core.source.EnsembleSource
+import io.github.hunterfenix.nimbus.core.source.ModelRunSource
+import io.github.hunterfenix.nimbus.core.source.openmeteo.OpenMeteoComparisonSource
+import io.github.hunterfenix.nimbus.core.source.openmeteo.OpenMeteoEnsembleSource
+import io.github.hunterfenix.nimbus.core.source.openmeteo.OpenMeteoModelRunSource
 import io.github.hunterfenix.nimbus.core.data.repository.LocationRepository
 import io.github.hunterfenix.nimbus.core.domain.refresh.RefreshPolicy
 import io.github.hunterfenix.nimbus.core.source.ForecastSource
@@ -29,6 +38,9 @@ val networkModule = module {
     single { OpenMeteoConfig() }
     single<ForecastSource> { OpenMeteoForecastSource(get(), get()) }
     single<GeocodingSource> { OpenMeteoGeocodingSource(get(), get()) }
+    single<EnsembleSource> { OpenMeteoEnsembleSource(get(), get()) }
+    single<ComparisonSource> { OpenMeteoComparisonSource(get(), get()) }
+    single<ModelRunSource> { OpenMeteoModelRunSource(get(), get()) }
 }
 
 /** Persistenza e repository: singleton, così app e (in futuro) widget condividono cache e lock. */
@@ -39,9 +51,18 @@ val dataModule = module {
     single { RefreshPolicy() }
     single { LocationRepository(get(), get()) }
     // Ogni download riuscito ridisegna subito i widget (stessa cache, nessuna chiamata in più).
+    // Un'unica DatasetCache: lock e stato condivisi tra previsione, ensemble e confronto.
+    single { DatasetCache(get(), get(), get()) }
     single {
-        ForecastRepository(get(), get(), get(), get(), get(), listener = WidgetUpdater.listener(androidContext()))
+        ForecastRepository(
+            get(), get(), get(), get(), get(),
+            listener = WidgetUpdater.listener(androidContext()),
+            ensembleSource = get(),
+            cache = get(),
+        )
     }
+    single { CompareRepository(get(), get(), get()) }
+    single { ModelRunRepository(get(), get()) }
     single { SettingsRepository(androidContext()) }
     single<DeviceLocationProvider> { AndroidDeviceLocationProvider(androidContext()) }
     single { DeviceLocationController(get(), get(), get(), get(), get()) }

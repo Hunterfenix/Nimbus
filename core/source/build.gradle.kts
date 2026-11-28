@@ -7,6 +7,7 @@ plugins {
 
 dependencies {
     api(projects.core.model)
+    implementation(projects.core.domain) // AutoItaliaMerger
     api(libs.kotlinx.coroutines.core)
     api(libs.ktor.client.core)
     implementation(libs.ktor.client.okhttp)

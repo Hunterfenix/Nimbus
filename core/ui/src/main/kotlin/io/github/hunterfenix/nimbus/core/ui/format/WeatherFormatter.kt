@@ -83,6 +83,13 @@ class WeatherFormatter(
 
     fun hour(instant: Instant, zone: ZoneId): String = timeFormat.format(instant.atZone(zone))
 
+    /** Ora a due cifre per gli assi dei grafici ("06", "18"). */
+    fun hourShort(instant: Instant, zone: ZoneId): String = "%02d".format(instant.atZone(zone).hour)
+
+    /** "mar 13:00": giorno e ora, nel fuso indicato. */
+    fun dayTime(instant: Instant, zone: ZoneId): String =
+        "${weekdayShort(instant.atZone(zone).toLocalDate())} ${timeFormat.format(instant.atZone(zone))}"
+
     fun weekdayShort(date: LocalDate): String =
         date.dayOfWeek.getDisplayName(TextStyle.SHORT, locale).replaceFirstChar { it.titlecase(locale) }
 

@@ -12,9 +12,11 @@ package io.github.hunterfenix.nimbus.core.source.openmeteo
 class OpenMeteoConfig(
     val forecastBaseUrl: () -> String = { DEFAULT_FORECAST_BASE_URL },
     val geocodingBaseUrl: () -> String = { DEFAULT_GEOCODING_BASE_URL },
+    val ensembleBaseUrl: () -> String = { DEFAULT_ENSEMBLE_BASE_URL },
 ) {
     companion object {
         const val DEFAULT_FORECAST_BASE_URL = "https://api.open-meteo.com"
         const val DEFAULT_GEOCODING_BASE_URL = "https://geocoding-api.open-meteo.com"
+        const val DEFAULT_ENSEMBLE_BASE_URL = "https://ensemble-api.open-meteo.com"
     }
 }

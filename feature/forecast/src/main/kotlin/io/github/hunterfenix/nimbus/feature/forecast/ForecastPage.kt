@@ -16,7 +16,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.AssistChip
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -32,7 +37,7 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable
-fun ForecastPage(locationId: Long, isActive: Boolean) {
+fun ForecastPage(locationId: Long, isActive: Boolean, onCompare: (Long) -> Unit = {}) {
     // Chiave per località: ogni pagina ha il suo ViewModel, che sopravvive alla rotazione.
     val viewModel: ForecastViewModel = koinViewModel(key = "forecast-$locationId") { parametersOf(locationId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -43,17 +48,38 @@ fun ForecastPage(locationId: Long, isActive: Boolean) {
         onStopOrDispose { }
     }
 
-    ForecastContent(state, onRefresh = { viewModel.refresh(force = true) })
+    ForecastContent(
+        state,
+        onRefresh = { viewModel.refresh(force = true) },
+        onChangeModel = viewModel::setModel,
+        onCompare = { onCompare(locationId) },
+    )
 }
 
 /** Contenuto senza stato: riceve tutto da [ui]. È ciò che renderizzano gli screenshot test. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ForecastContent(ui: ForecastUiState, onRefresh: () -> Unit, units: UnitPreferences = UnitPreferences()) {
+fun ForecastContent(
+    ui: ForecastUiState,
+    onRefresh: () -> Unit,
+    units: UnitPreferences = UnitPreferences(),
+    onChangeModel: (String) -> Unit = {},
+    onCompare: () -> Unit = {},
+) {
     val locale = LocalConfiguration.current.locales[0]
     val fmt = remember(locale, units) { WeatherFormatter(units, locale) }
     val data = ui.data
     val forecast = data.forecast
+    var showPicker by rememberSaveable { mutableStateOf(false) }
+    val location = data.location
+    if (showPicker && location != null) {
+        ModelPickerSheet(
+            current = location.modelId,
+            point = location.point,
+            onPick = { showPicker = false; onChangeModel(it) },
+            onDismiss = { showPicker = false },
+        )
+    }
 
     PullToRefreshBox(isRefreshing = data.isRefreshing, onRefresh = onRefresh, modifier = Modifier.fillMaxSize()) {
         when {
@@ -62,7 +88,7 @@ fun ForecastContent(ui: ForecastUiState, onRefresh: () -> Unit, units: UnitPrefe
             else -> {
                 // Ricalcolate solo quando cambiano i dati o il minuto, non a ogni frame
                 // dell'animazione di pull-to-refresh.
-                val sel = remember(forecast, ui.now) { Selection.of(forecast, ui.now) }
+                val sel = remember(forecast, ui.now, data.ensemble) { Selection.of(forecast, ui.now, data.ensemble) }
                 val hours = sel.hours
                 val today = sel.today
                 val currentHour = sel.currentHour
@@ -73,15 +99,31 @@ fun ForecastContent(ui: ForecastUiState, onRefresh: () -> Unit, units: UnitPrefe
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     modifier = Modifier.fillMaxSize(),
                 ) {
-                    item { StatusLine(data.fetchedAt, ui.now, data.error, forecast.zone, fmt) }
+                    item {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.weight(1f)) { StatusLine(data.fetchedAt, ui.now, data.error, forecast.zone, fmt) }
+                            if (location != null) {
+                                AssistChip(onClick = { showPicker = true }, label = { Text(modelLabel(location.modelId)) })
+                            }
+                        }
+                    }
                     item { CurrentHeader(forecast.current, currentHour, today, fmt) }
                     sel.nowcastSummary?.let { summary ->
                         item { NowcastCard(summary, nowcast, forecast.zone, fmt) }
                     }
-                    item { HourlyCard(hours, forecast.zone, fmt) }
+                    item { HourlyCard(hours, forecast.zone, fmt, sel.ensembleProbability) }
+                    item { ChartsCard(hours, data.ensemble, forecast.zone, ui.now, fmt) }
                     item { DetailsGrid(forecast, currentHour, today, ui.now, fmt) }
-                    item { DailyCard(days, ui.now, forecast.zone, fmt) }
-                    item { Footer(forecast, data.location?.modelId) }
+                    item { DailyCard(days, ui.now, forecast.zone, fmt, sel.ensembleDays) }
+                    if (location != null) {
+                        item {
+                            ModelCard(
+                                location.modelId, forecast, ui.runs, data.ensemble, fmt,
+                                onChangeModel = { showPicker = true }, onCompare = onCompare,
+                            )
+                        }
+                    }
+                    item { Footer(forecast, location?.modelId?.let { modelLabel(it) }) }
                 }
             }
         }
@@ -116,9 +158,15 @@ private class Selection(
     val nowcast: List<io.github.hunterfenix.nimbus.core.model.NowcastStep>,
     val nowcastSummary: ForecastSelectors.NowcastSummary?,
     val days: List<io.github.hunterfenix.nimbus.core.model.DailyPoint>,
+    val ensembleProbability: Map<java.time.Instant, Double>,
+    val ensembleDays: Map<java.time.LocalDate, io.github.hunterfenix.nimbus.core.model.EnsembleDay>,
 ) {
     companion object {
-        fun of(f: io.github.hunterfenix.nimbus.core.model.Forecast, now: java.time.Instant): Selection {
+        fun of(
+            f: io.github.hunterfenix.nimbus.core.model.Forecast,
+            now: java.time.Instant,
+            ens: io.github.hunterfenix.nimbus.core.model.EnsembleSummary?,
+        ): Selection {
             val nowcast = ForecastSelectors.nowcastSteps(f, now)
             return Selection(
                 hours = ForecastSelectors.upcomingHours(f, now, 48),
@@ -127,6 +175,8 @@ private class Selection(
                 nowcast = nowcast,
                 nowcastSummary = ForecastSelectors.summarizeNowcast(nowcast),
                 days = ForecastSelectors.upcomingDays(f, now),
+                ensembleProbability = ens?.hours?.mapNotNull { h -> h.precipitationProbability?.let { h.time to it } }?.toMap().orEmpty(),
+                ensembleDays = ens?.days?.associateBy { it.date }.orEmpty(),
             )
         }
     }

@@ -7,7 +7,7 @@ import io.github.hunterfenix.nimbus.core.model.GeoPoint
 import io.github.hunterfenix.nimbus.core.model.PlaceSearchResult
 import io.github.hunterfenix.nimbus.core.model.SavedLocation
 import io.github.hunterfenix.nimbus.core.source.GeocodingSource
-import io.github.hunterfenix.nimbus.core.source.openmeteo.OpenMeteoForecastSource
+import io.github.hunterfenix.nimbus.core.model.WeatherModels
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
@@ -37,13 +37,17 @@ class LocationRepository(
                 geonameId = place.geonameId, name = place.name, subtitle = place.subtitle,
                 countryCode = place.countryCode, latitude = p.latitude, longitude = p.longitude,
                 elevation = place.elevation, timezone = place.timezone,
-                modelId = OpenMeteoForecastSource.BEST_MATCH,
+                // Dentro il dominio di ICON-2I si parte da "Auto Italia", altrove da best_match.
+                modelId = WeatherModels.defaultFor(p),
                 sortOrder = dao.maxSortOrder() + 1,
             ),
         )
     }
 
     suspend fun remove(id: Long) = writeLock.withLock { dao.delete(id) }
+
+    /** Cambia il modello della località: la cache del nuovo modello è un dataset a parte. */
+    suspend fun setModel(id: Long, modelId: String) = dao.updateModel(id, modelId)
 
     /**
      * Crea o aggiorna la riga "La mia posizione". [point] arriva GIÀ ridotto di precisione
@@ -56,7 +60,7 @@ class LocationRepository(
                 LocationEntity(
                     geonameId = null, name = "", subtitle = "", countryCode = null,
                     latitude = point.latitude, longitude = point.longitude, elevation = null, timezone = null,
-                    modelId = OpenMeteoForecastSource.BEST_MATCH,
+                    modelId = WeatherModels.defaultFor(point),
                     sortOrder = -1, // sempre prima delle località salvate (che partono da 0)
                     isDevice = true,
                 ),

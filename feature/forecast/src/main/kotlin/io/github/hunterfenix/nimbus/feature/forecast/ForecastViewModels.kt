@@ -7,6 +7,10 @@ import io.github.hunterfenix.nimbus.core.data.location.DeviceLocationStatus
 import io.github.hunterfenix.nimbus.core.data.repository.ForecastRepository
 import io.github.hunterfenix.nimbus.core.data.repository.ForecastState
 import io.github.hunterfenix.nimbus.core.data.repository.LocationRepository
+import io.github.hunterfenix.nimbus.core.data.repository.ModelRunRepository
+import io.github.hunterfenix.nimbus.core.model.ModelRun
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import io.github.hunterfenix.nimbus.core.model.LocationMode
 import io.github.hunterfenix.nimbus.core.model.SavedLocation
 import java.time.Clock
@@ -51,14 +55,40 @@ class HomeViewModel(
     }
 }
 
-data class ForecastUiState(val data: ForecastState = ForecastState(), val now: Instant)
+data class ForecastUiState(
+    val data: ForecastState = ForecastState(),
+    val now: Instant,
+    /** Ora delle ultime corse dei modelli usati (badge). */
+    val runs: List<ModelRun> = emptyList(),
+)
 
 /** Una istanza per pagina (località) del pager. */
 class ForecastViewModel(
     private val locationId: Long,
     private val repository: ForecastRepository,
     private val clock: Clock,
+    private val locations: LocationRepository,
+    private val modelRuns: ModelRunRepository,
 ) : ViewModel() {
+
+    private val runs = MutableStateFlow<List<ModelRun>>(emptyList())
+
+    init {
+        // Ora della corsa: ricaricata quando cambia il modello della località.
+        viewModelScope.launch {
+            locations.observeLocation(locationId).map { it?.modelId }.distinctUntilChanged().collect { modelId ->
+                runs.value = if (modelId == null) emptyList() else modelRuns.runsFor(modelId)
+            }
+        }
+    }
+
+    /** Cambio modello: la cache del nuovo modello è un dataset a parte, quindi si scarica subito. */
+    fun setModel(modelId: String) {
+        viewModelScope.launch {
+            locations.setModel(locationId, modelId)
+            repository.refresh(locationId)
+        }
+    }
 
     /**
      * "Adesso" che avanza ogni minuto: l'ora corrente, il nowcast e "aggiornato X min fa"
@@ -71,8 +101,8 @@ class ForecastViewModel(
         }
     }
 
-    val state: StateFlow<ForecastUiState> = combine(repository.observe(locationId), ticker) { data, now ->
-        ForecastUiState(data, now)
+    val state: StateFlow<ForecastUiState> = combine(repository.observe(locationId), ticker, runs) { data, now, r ->
+        ForecastUiState(data, now, r)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ForecastUiState(now = clock.instant()))
 
     /** Chiamato quando la pagina diventa visibile (non forzato: decide la RefreshPolicy). */
@@ -83,5 +113,6 @@ class ForecastViewModel(
 
 val forecastFeatureModule = module {
     viewModel { HomeViewModel(get(), get()) }
-    viewModel { params -> ForecastViewModel(params.get(), get(), get()) }
+    viewModel { params -> ForecastViewModel(params.get(), get(), get(), get(), get()) }
+    viewModel { params -> io.github.hunterfenix.nimbus.feature.forecast.compare.CompareViewModel(params.get(), get(), get()) }
 }

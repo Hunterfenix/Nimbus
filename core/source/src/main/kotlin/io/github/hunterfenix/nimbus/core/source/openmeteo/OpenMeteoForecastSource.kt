@@ -1,7 +1,9 @@
 package io.github.hunterfenix.nimbus.core.source.openmeteo
 
 import io.github.hunterfenix.nimbus.core.model.Forecast
+import io.github.hunterfenix.nimbus.core.domain.models.AutoItaliaMerger
 import io.github.hunterfenix.nimbus.core.model.GeoPoint
+import io.github.hunterfenix.nimbus.core.model.WeatherModels
 import io.github.hunterfenix.nimbus.core.source.Capability
 import io.github.hunterfenix.nimbus.core.source.ForecastSource
 import io.github.hunterfenix.nimbus.core.source.http.getTextOrThrow
@@ -29,7 +31,21 @@ class OpenMeteoForecastSource(
     override suspend fun fetchRaw(point: GeoPoint, modelId: String): String =
         client.getTextOrThrow(buildUrl(config.forecastBaseUrl(), point, modelId))
 
-    override fun parse(raw: String): Forecast = OpenMeteoForecastParser.parse(raw)
+    override fun parse(raw: String, modelId: String): Forecast {
+        val api = WeatherModels.apiModels(modelId)
+        return when {
+            // Auto Italia: due modelli nella stessa risposta, colonne con suffisso "_<modello>".
+            modelId == WeatherModels.AUTO_ITALIA -> AutoItaliaMerger.merge(
+                primary = OpenMeteoForecastParser.parse(raw, "_${api[0]}"),
+                fallback = OpenMeteoForecastParser.parse(raw, "_${api[1]}"),
+            )
+            // Modello singolo: di norma colonne senza suffisso; se arrivassero con il suffisso
+            // (comportamento da verificare sull'API) le leggiamo comunque.
+            api.size == 1 -> OpenMeteoForecastParser.parse(raw).takeIf { f -> f.hourly.any { it.temperature != null } }
+                ?: OpenMeteoForecastParser.parse(raw, "_${api[0]}")
+            else -> OpenMeteoForecastParser.parse(raw)
+        }
+    }
 
     companion object {
         /** `current`: ogni variabile oraria è ammessa, ma chiediamo solo quelle mostrate "adesso". */
@@ -57,7 +73,7 @@ class OpenMeteoForecastSource(
             "wind_direction_10m_dominant",
         )
 
-        const val BEST_MATCH = "best_match"
+        const val BEST_MATCH = WeatherModels.BEST_MATCH
         const val FORECAST_DAYS = 16
         const val NOWCAST_STEPS = 8 // 2 ore a passi di 15 minuti
 
@@ -79,7 +95,7 @@ class OpenMeteoForecastSource(
                     append("timeformat", "unixtime")
                     append("forecast_days", FORECAST_DAYS.toString())
                     append("forecast_minutely_15", NOWCAST_STEPS.toString())
-                    if (modelId != BEST_MATCH) append("models", modelId)
+                    WeatherModels.apiModels(modelId).takeIf { it.isNotEmpty() }?.let { append("models", it.joinToString(",")) }
                 }
             }.build()
     }

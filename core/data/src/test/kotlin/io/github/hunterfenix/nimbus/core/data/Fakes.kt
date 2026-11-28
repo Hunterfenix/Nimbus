@@ -29,6 +29,9 @@ class FakeLocationDao : LocationDao {
     override suspend fun updatePoint(id: Long, lat: Double, lon: Double) {
         rows.value = rows.value.map { if (it.id == id) it.copy(latitude = lat, longitude = lon) else it }
     }
+    override suspend fun updateModel(id: Long, modelId: String) {
+        rows.value = rows.value.map { if (it.id == id) it.copy(modelId = modelId) else it }
+    }
     override suspend fun deleteDevice() { rows.value = rows.value.filterNot { it.isDevice } }
     override suspend fun maxSortOrder() = rows.value.maxOfOrNull { it.sortOrder } ?: -1
     override suspend fun insert(entity: LocationEntity): Long {

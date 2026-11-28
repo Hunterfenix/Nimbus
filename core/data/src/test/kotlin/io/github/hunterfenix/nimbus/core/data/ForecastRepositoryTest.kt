@@ -43,7 +43,7 @@ class ForecastRepositoryTest {
             failWith?.let { throw WeatherSourceException(it) }
             return body
         }
-        override fun parse(raw: String): Forecast = OpenMeteoForecastParser.parse(raw)
+        override fun parse(raw: String, modelId: String): Forecast = OpenMeteoForecastParser.parse(raw)
     }
 
     private val locations = FakeLocationDao()

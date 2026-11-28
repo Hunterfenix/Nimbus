@@ -44,6 +44,8 @@ import io.github.hunterfenix.nimbus.core.domain.forecast.ForecastSelectors.Nowca
 import io.github.hunterfenix.nimbus.core.domain.units.UnitConverter
 import io.github.hunterfenix.nimbus.core.model.CurrentConditions
 import io.github.hunterfenix.nimbus.core.model.DailyPoint
+import io.github.hunterfenix.nimbus.core.model.EnsembleDay
+import io.github.hunterfenix.nimbus.core.model.Reliability
 import io.github.hunterfenix.nimbus.core.model.Forecast
 import io.github.hunterfenix.nimbus.core.model.HourlyPoint
 import io.github.hunterfenix.nimbus.core.model.NowcastStep
@@ -188,7 +190,7 @@ internal fun NowcastCard(summary: NowcastSummary, steps: List<NowcastStep>, zone
 // ---------------------------------------------------------------------------------------
 
 @Composable
-internal fun HourlyCard(hours: List<HourlyPoint>, zone: ZoneId, fmt: WeatherFormatter) {
+internal fun HourlyCard(hours: List<HourlyPoint>, zone: ZoneId, fmt: WeatherFormatter, ensembleProbability: Map<Instant, Double> = emptyMap()) {
     if (hours.isEmpty()) return
     SectionCard(stringResource(R.string.section_hourly)) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -199,15 +201,15 @@ internal fun HourlyCard(hours: List<HourlyPoint>, zone: ZoneId, fmt: WeatherForm
                     local.hour == 0 -> fmt.weekdayShort(local.toLocalDate())
                     else -> fmt.hour(h.time, zone)
                 }
-                HourItem(label, h, fmt)
+                // Probabilità contata sui membri dell'ensemble quando c'è (più informativa di quella del modello).
+                HourItem(label, h, fmt, ensembleProbability[h.time] ?: h.precipitationProbability)
             }
         }
     }
 }
 
 @Composable
-private fun HourItem(label: String, h: HourlyPoint, fmt: WeatherFormatter) {
-    val pop = h.precipitationProbability
+private fun HourItem(label: String, h: HourlyPoint, fmt: WeatherFormatter, pop: Double?) {
     val condition = stringResource(h.weatherCode.labelRes())
     val description = buildString {
         append(label).append(", ").append(condition).append(", ").append(fmt.temperatureWithUnit(h.temperature))
@@ -353,7 +355,13 @@ private fun WindArrow(fromDegrees: Double, size: Dp, color: Color) {
 // ---------------------------------------------------------------------------------------
 
 @Composable
-internal fun DailyCard(days: List<DailyPoint>, now: Instant, zone: ZoneId, fmt: WeatherFormatter) {
+internal fun DailyCard(
+    days: List<DailyPoint>,
+    now: Instant,
+    zone: ZoneId,
+    fmt: WeatherFormatter,
+    ensembleDays: Map<java.time.LocalDate, EnsembleDay> = emptyMap(),
+) {
     if (days.isEmpty()) return
     // Scala comune a tutti i giorni: le barre sono confrontabili tra loro (come in iOS/Breezy).
     val lo = days.mapNotNull { it.temperatureMin }.minOrNull() ?: return
@@ -363,20 +371,23 @@ internal fun DailyCard(days: List<DailyPoint>, now: Instant, zone: ZoneId, fmt: 
     SectionCard(stringResource(R.string.section_daily, days.size)) {
         days.forEachIndexed { index, d ->
             if (index > 0) HorizontalDivider()
-            DayRow(d, if (d.date == todayDate) stringResource(R.string.today) else fmt.weekdayShort(d.date), lo, hi, fmt)
+            DayRow(d, if (d.date == todayDate) stringResource(R.string.today) else fmt.weekdayShort(d.date), lo, hi, fmt, ensembleDays[d.date])
         }
     }
 }
 
 @Composable
-private fun DayRow(d: DailyPoint, dayLabel: String, lo: Double, hi: Double, fmt: WeatherFormatter) {
-    val pop = d.precipitationProbabilityMax
+private fun DayRow(d: DailyPoint, dayLabel: String, lo: Double, hi: Double, fmt: WeatherFormatter, ens: EnsembleDay?) {
+    // Con l'ensemble: probabilità di giornata piovosa (≥ 1 mm) contata sui membri.
+    val pop = ens?.rainDayProbability ?: d.precipitationProbabilityMax
     val condition = stringResource(d.weatherCode.labelRes())
+    val reliabilityText = ens?.reliability?.let { stringResource(reliabilityLabel(it)) }
     val description = buildString {
         append(dayLabel).append(' ').append(fmt.dayMonth(d.date)).append(", ").append(condition)
         append(", min ").append(fmt.temperatureWithUnit(d.temperatureMin))
         append(", max ").append(fmt.temperatureWithUnit(d.temperatureMax))
         if (pop != null && pop >= 20) append(", ").append(fmt.percent(pop))
+        if (reliabilityText != null) append(", ").append(reliabilityText)
     }
     Row(
         verticalAlignment = Alignment.CenterVertically,
@@ -387,7 +398,10 @@ private fun DayRow(d: DailyPoint, dayLabel: String, lo: Double, hi: Double, fmt:
     ) {
         Column(Modifier.width(64.dp)) {
             Text(dayLabel, style = MaterialTheme.typography.bodyLarge)
-            Text(fmt.dayMonth(d.date), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(fmt.dayMonth(d.date), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ens?.reliability?.let { ReliabilityDots(it, Modifier.padding(start = 4.dp)) }
+            }
         }
         WeatherIcon(d.weatherCode, isDay = true, size = 28.dp, decorative = true)
         Text(
@@ -429,6 +443,36 @@ private fun TemperatureRangeBar(min: Double?, max: Double?, lo: Double, hi: Doub
     }
 }
 
+/** Affidabilità come tre pallini (●●● alta, ●●○ media, ●○○ bassa): leggibile anche senza colore. */
+@Composable
+internal fun ReliabilityDots(r: Reliability, modifier: Modifier = Modifier) {
+    val filled = when (r) {
+        Reliability.High -> 3
+        Reliability.Medium -> 2
+        Reliability.Low -> 1
+    }
+    val color = when (r) {
+        Reliability.High -> ReliableGreen
+        Reliability.Medium -> MaterialTheme.colorScheme.tertiary
+        Reliability.Low -> MaterialTheme.colorScheme.error
+    }
+    Canvas(modifier.size(width = 18.dp, height = 6.dp).clearAndSetSemantics { }) {
+        val r0 = size.height / 2
+        repeat(3) { i ->
+            val c = Offset(r0 + i * (size.width - 2 * r0) / 2, r0)
+            if (i < filled) drawCircle(color, r0, c) else drawCircle(color.copy(alpha = 0.25f), r0, c)
+        }
+    }
+}
+
+internal fun reliabilityLabel(r: Reliability) = when (r) {
+    Reliability.High -> R.string.reliability_high
+    Reliability.Medium -> R.string.reliability_medium
+    Reliability.Low -> R.string.reliability_low
+}
+
+private val ReliableGreen = Color(0xFF2E9E5B)
+
 // ---------------------------------------------------------------------------------------
 // Comuni
 // ---------------------------------------------------------------------------------------
@@ -447,14 +491,14 @@ internal fun SectionCard(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun Footer(forecast: Forecast, modelId: String?) {
+internal fun Footer(forecast: Forecast, modelLabel: String?) {
     Column(Modifier.padding(vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         val grid = String.format(
             Locale.ROOT, "%.2f, %.2f · %d m",
             forecast.gridPoint.latitude, forecast.gridPoint.longitude, (forecast.elevation ?: 0.0).roundToInt(),
         )
         Text(
-            stringResource(R.string.footer_model, modelId ?: "best_match", grid),
+            stringResource(R.string.footer_model, modelLabel ?: "best_match", grid),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )

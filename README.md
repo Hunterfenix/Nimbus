@@ -4,7 +4,7 @@ App meteo Android nativa, open source (GPL-3.0), orientata a **privacy** e **acc
 Unisce la leggerezza e i permessi minimi di Cirrus con la ricchezza di fonti di Breezy Weather, e aggiunge
 **confronto multi-modello** e **incertezza delle previsioni** (ensemble).
 
-> Stato: **milestone 2 + posizione automatica e widget** (anticipati dalle milestone 5). Setup e installazione: [docs/setup-arch.md](docs/setup-arch.md).
+> Stato: **milestone 3** (modelli, Auto Italia, ensemble, confronto) + posizione automatica e widget. Setup e installazione: [docs/setup-arch.md](docs/setup-arch.md).
 
 ## Principi
 
@@ -29,6 +29,20 @@ build-logic     convention plugin Gradle condivisi (android.application/library/
 ```
 
 In arrivo: `:feature:compare`, `:feature:radar`, `:feature:profiles`, `:feature:settings`, widget radar (con M4).
+
+### Modelli e incertezza
+
+- **Modello per località**: Auto Italia (default dentro il dominio di ICON-2I), best match, ICON-2I,
+  ECMWF IFS, ICON-EU/D2/seamless, AROME HD, ARPEGE, GFS — ciascuno solo dove copre il punto
+  (domini dai `meta.json` di Open-Meteo).
+- **Auto Italia**: una richiesta con `models=italia_meteo_arpae_icon_2i,ecmwf_ifs`; ora per ora e
+  variabile per variabile si usa ICON-2I se c'è, poi ECMWF. Il giornaliero è ricalcolato dall'orario fuso.
+- **Ensemble**: ECMWF ENS (51 membri) + ICON EPS (40) fusi → P10/P50/P90, probabilità di pioggia
+  contata sui membri, affidabilità giornaliera (dispersione della massima + accordo sulla pioggia).
+- **Confronto**: fino a 6 modelli in una richiesta, grafici sovrapposti, riassunto "concordano/divergono".
+- **Ora della corsa** dal `meta.json` di ciascun modello.
+
+TTL: previsione 30 min · ensemble 3 h · confronto 1 h (solo quando lo apri).
 
 ### Permessi
 

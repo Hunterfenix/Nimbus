@@ -1,6 +1,9 @@
 package io.github.hunterfenix.nimbus.core.source
 
+import io.github.hunterfenix.nimbus.core.model.EnsembleForecast
 import io.github.hunterfenix.nimbus.core.model.Forecast
+import io.github.hunterfenix.nimbus.core.model.ModelRun
+import io.github.hunterfenix.nimbus.core.model.WeatherModel
 import io.github.hunterfenix.nimbus.core.model.GeoPoint
 import io.github.hunterfenix.nimbus.core.model.PlaceSearchResult
 
@@ -42,7 +45,24 @@ interface ForecastSource : WeatherSource {
     suspend fun fetchRaw(point: GeoPoint, modelId: String): String
 
     /** @throws WeatherSourceException con [SourceError.Parse] se il contenuto non è valido. */
-    fun parse(raw: String): Forecast
+    fun parse(raw: String, modelId: String): Forecast
+}
+
+/** Ensemble: molti membri per la banda d'incertezza e la probabilità di pioggia. */
+interface EnsembleSource : WeatherSource {
+    suspend fun fetchRaw(point: GeoPoint): String
+    fun parse(raw: String): EnsembleForecast
+}
+
+/** Più modelli deterministici affiancati, per il confronto. */
+interface ComparisonSource : WeatherSource {
+    suspend fun fetchRaw(point: GeoPoint, modelIds: List<String>): String
+    fun parse(raw: String, modelIds: List<String>): Map<String, Forecast>
+}
+
+/** Ora dell'ultima corsa di un modello. */
+interface ModelRunSource {
+    suspend fun latestRun(model: WeatherModel): ModelRun?
 }
 
 interface GeocodingSource : WeatherSource {

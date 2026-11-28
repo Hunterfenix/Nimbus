@@ -31,6 +31,9 @@ interface LocationDao {
     @Query("UPDATE locations SET latitude = :lat, longitude = :lon WHERE id = :id")
     suspend fun updatePoint(id: Long, lat: Double, lon: Double)
 
+    @Query("UPDATE locations SET model_id = :modelId WHERE id = :id")
+    suspend fun updateModel(id: Long, modelId: String)
+
     @Query("DELETE FROM locations WHERE is_device = 1")
     suspend fun deleteDevice()
 

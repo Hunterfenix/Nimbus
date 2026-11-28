@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools">
     <string name="action_locations">Località</string>
     <string name="page_indicator">Località %1$d di %2$d</string>
     <string name="empty_title">Nessuna località</string>
@@ -46,4 +46,54 @@
     <string name="precip_prob_max">Probabilità max %1$s</string>
     <string name="footer_model">Modello: %1$s · cella %2$s</string>
     <string name="footer_attribution">Dati meteo di Open-Meteo.com (CC BY 4.0)</string>
+    <string name="model_auto_italia">Auto Italia</string>
+    <string name="model_best_match">Migliore disponibile</string>
+    <string name="model_card_title">Modello: %1$s</string>
+    <string name="model_auto_italia_until">ICON-2I (2,2 km) fino a %1$s, poi ECMWF IFS (9 km)</string>
+    <string name="model_auto_italia_desc">ICON-2I (2,2 km) per le prime 72 h, poi ECMWF IFS</string>
+    <string name="model_best_match_desc">Scelta automatica di Open-Meteo per questa località</string>
+    <!-- Il numero è sempre > 1 (≥ 2 modelli, ≥ 10 membri): niente plurale. -->
+    <string name="ensemble_info" tools:ignore="PluralsCandidate">Incertezza: ensemble di %1$d membri (%2$s)</string>
+    <string name="ensemble_pending">Incertezza: in attesa dei dati ensemble</string>
+    <string name="change_model">Cambia</string>
+    <string name="compare_models">Confronta modelli</string>
+    <string name="choose_model">Modello di previsione</string>
+    <string name="model_horizon">%1$d g %2$d h</string>
+    <string name="section_charts">Prossime 48 ore: grafici</string>
+    <string name="chart_temperature">Temperatura</string>
+    <string name="chart_precipitation">Precipitazioni</string>
+    <string name="chart_wind">Vento</string>
+    <string name="chart_clouds">Nuvole</string>
+    <string name="chart_pressure">Pressione</string>
+    <string name="chart_humidity">Umidità</string>
+    <string name="chart_temperature_desc">Grafico della temperatura, da %1$s a %2$s, con la banda d’incertezza dell’ensemble</string>
+    <string name="chart_precip_desc">Grafico delle precipitazioni, totale %1$s, con la probabilità</string>
+    <string name="chart_wind_desc">Grafico di vento e raffiche, raffica massima %1$s</string>
+    <string name="chart_clouds_desc">Grafico della nuvolosità bassa, media e alta</string>
+    <string name="chart_pressure_desc">Grafico della pressione, da %1$s a %2$s</string>
+    <string name="chart_humidity_desc">Grafico di temperatura, punto di rugiada e umidità relativa</string>
+    <string name="legend_model">modello</string>
+    <string name="legend_band">80% dei membri dell’ensemble</string>
+    <string name="legend_mm">mm/h</string>
+    <string name="legend_probability">probabilità</string>
+    <string name="legend_wind">vento</string>
+    <string name="legend_gusts">raffiche</string>
+    <string name="legend_low">basse</string>
+    <string name="legend_mid">medie</string>
+    <string name="legend_high">alte</string>
+    <string name="legend_temperature">temperatura</string>
+    <string name="legend_dew_point">rugiada</string>
+    <string name="legend_humidity">umidità</string>
+    <string name="reliability_high">affidabilità alta</string>
+    <string name="reliability_medium">affidabilità media</string>
+    <string name="reliability_low">affidabilità bassa</string>
+    <string name="compare_title">Confronto modelli</string>
+    <string name="compare_back">Indietro</string>
+    <string name="compare_rain_cumulative">Precipitazioni (cumulate, mm)</string>
+    <string name="compare_summary">I modelli concordano?</string>
+    <string name="compare_chart_desc" tools:ignore="PluralsCandidate">Grafico %1$s con %2$d modelli sovrapposti</string>
+    <string name="agree_dry" tools:ignore="PluralsCandidate">%1$d modelli concordano: asciutto</string>
+    <string name="agree_wet" tools:ignore="PluralsCandidate">%1$d modelli concordano: pioggia, da %2$s a %3$s</string>
+    <string name="diverge_rain">i modelli divergono sulla pioggia: piove per %1$s (fino a %2$s)</string>
+    <string name="diverge_temp">Massime tra %1$s e %2$s.</string>
 </resources>

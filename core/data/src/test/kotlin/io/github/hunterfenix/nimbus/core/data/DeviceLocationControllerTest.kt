@@ -58,7 +58,7 @@ class DeviceLocationControllerTest {
             override val displayName = "fake"
             override val capabilities = setOf(Capability.Forecast)
             override suspend fun fetchRaw(point: GeoPoint, modelId: String): String { downloads++; requested += point; return json }
-            override fun parse(raw: String): Forecast = OpenMeteoForecastParser.parse(raw)
+            override fun parse(raw: String, modelId: String): Forecast = OpenMeteoForecastParser.parse(raw)
         }
         val geo = object : GeocodingSource {
             override val id = "g"

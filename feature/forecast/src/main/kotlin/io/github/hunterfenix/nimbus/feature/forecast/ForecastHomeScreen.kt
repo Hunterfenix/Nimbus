@@ -63,6 +63,7 @@ import org.koin.androidx.compose.koinViewModel
 fun ForecastHomeScreen(
     targetLocationId: Long?,
     onOpenLocations: () -> Unit,
+    onOpenCompare: (Long) -> Unit = {},
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val locations by viewModel.locations.collectAsStateWithLifecycle()
@@ -91,7 +92,7 @@ fun ForecastHomeScreen(
             onUseLocation = { requestMode(LocationMode.Approximate) },
             onSearch = onOpenLocations,
         )
-        else -> LocationsPager(list, targetLocationId, status, onOpenLocations)
+        else -> LocationsPager(list, targetLocationId, status, onOpenLocations, onOpenCompare)
     }
 }
 
@@ -111,6 +112,7 @@ private fun LocationsPager(
     targetLocationId: Long?,
     status: DeviceLocationStatus,
     onOpenLocations: () -> Unit,
+    onOpenCompare: (Long) -> Unit,
 ) {
     val pager = rememberPagerState { list.size }
     // Porta il pager sulla località richiesta una sola volta (non a ogni ricomposizione).
@@ -160,6 +162,7 @@ private fun LocationsPager(
                     locationId = list[page].id,
                     // Solo la pagina "ferma" sullo schermo aggiorna: scorrere non scarica nulla.
                     isActive = pager.settledPage == page,
+                    onCompare = onOpenCompare,
                 )
             }
         }
