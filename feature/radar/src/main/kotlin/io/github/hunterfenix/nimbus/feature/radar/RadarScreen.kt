@@ -124,7 +124,12 @@ private fun ControlPanel(
 
     Card(
         modifier = modifier.fillMaxWidth().navigationBarsPadding().padding(8.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f)),
+        // contentColor esplicito: con uno sfondo semitrasparente Material non riconosce più il
+        // colore del tema e ripiegherebbe sul nero di default (testo e icone invisibili al buio).
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surface.copy(alpha = 0.94f),
+            contentColor = MaterialTheme.colorScheme.onSurface,
+        ),
     ) {
         Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
