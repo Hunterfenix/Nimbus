@@ -21,6 +21,16 @@ Dati meteo e servizi (attribuzione mostrata anche nell'app)
     in questa app), i dati hanno la licenza delle singole fonti (OPERA, Radar-DPC, NOAA, …).
   - Radar-DPC, Dipartimento della Protezione Civile: CC BY-SA ("Radar-DPC").
   - RainViewer (api.rainviewer.com): API gratuita per uso personale, con attribuzione.
+  - Qualità dell'aria: Copernicus Atmosphere Monitoring Service (CAMS) tramite Open-Meteo,
+    "Contains modified Copernicus Atmosphere Monitoring Service information".
+  - Allerte: MeteoAlarm.org (fonte per l'Italia: Servizio Meteorologico dell'Aeronautica
+    Militare), termini equivalenti a CC BY 4.0. Non sono le allerte ufficiali della Protezione Civile.
+
+Dati inclusi nell'APK
+---------------------
+  - core/data/src/main/assets/regions_it.json: confini regionali ISTAT (1 gennaio 2026) da
+    openpolis/geojson-italy, CC BY 4.0 (© Openpolis, dati ISTAT), semplificati con
+    tools/build_regions.py (Douglas-Peucker ~300 m).
 
 Librerie di terze parti (incluse nell'APK)
 ------------------------------------------

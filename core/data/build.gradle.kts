@@ -23,8 +23,10 @@ dependencies {
     ksp(libs.androidx.room.compiler)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.datastore.preferences)
+    implementation(libs.kotlinx.serialization.json) // lettura dei confini regionali (asset)
     implementation(libs.androidx.core.ktx) // LocationManagerCompat
 
     testImplementation(libs.kotlinx.coroutines.test)
+    testImplementation(libs.ktor.client.mock)
     testImplementation(libs.androidx.datastore.preferences)
 }

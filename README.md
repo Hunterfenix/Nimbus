@@ -4,7 +4,7 @@ App meteo Android nativa, open source (GPL-3.0), orientata a **privacy** e **acc
 Unisce la leggerezza e i permessi minimi di Cirrus con la ricchezza di fonti di Breezy Weather, e aggiunge
 **confronto multi-modello** e **incertezza delle previsioni** (ensemble).
 
-> Stato: **milestone 4** (radar) + milestone 3 (modelli, ensemble, confronto), posizione automatica e widget. Setup e installazione: [docs/setup-arch.md](docs/setup-arch.md).
+> Stato: **milestone 6** (qualità dell'aria, allerte, notifiche); fatte anche 1–5. Setup e installazione: [docs/setup-arch.md](docs/setup-arch.md).
 
 ## Principi
 
@@ -57,6 +57,16 @@ Ogni frame è uno strato raster MapLibre già caricato: l'animazione cambia solo
 Il widget radar compone mappa OSM (in cache su file) + ultimo frame osservato in un worker ogni 15 min,
 attivo solo mentre il widget è sulla home.
 
+### Qualità dell'aria e allerte
+
+- **Aria**: Open-Meteo Air Quality (CAMS Europa ~11 km): EAQI con le classi e i colori EEA,
+  PM2.5/PM10/NO₂/O₃/SO₂, pollini in stagione, grafico 48 h. TTL 1 h, stessa cache delle previsioni.
+- **Allerte MeteoAlarm (Italia)**: feed Atom (~34 KB) ogni 30 min, dettaglio CAP 1.2 (it/en) solo
+  per le allerte nuove della regione. La regione si ricava OFFLINE dal punto con i confini ISTAT
+  semplificati (point-in-polygon), quindi funziona anche per "La mia posizione".
+- **Notifiche**: opt-in; `POST_NOTIFICATIONS` chiesto solo all'attivazione; worker ogni 30 min;
+  una notifica per allerta (identificatori persistenti), che scompare alla scadenza.
+
 ### Permessi
 
 | Permesso | Tipo | Perché |
@@ -64,7 +74,9 @@ attivo solo mentre il widget è sulla home.
 | `INTERNET` | normale | scaricare le previsioni |
 | `ACCESS_COARSE_LOCATION` | runtime, facoltativo | "La mia posizione" approssimata (default quando la attivi) |
 | `ACCESS_FINE_LOCATION` | runtime, facoltativo | solo per la modalità "esatta" |
+| `POST_NOTIFICATIONS` | runtime, facoltativo | notifiche allerte (Android 13+), chiesto solo se le attivi |
 | `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED` | normali (da WorkManager) | aggiornamento widget, vincolo "solo con rete", ripianificazione dopo il riavvio |
+| `ACCESS_WIFI_STATE` | normale (da MapLibre) | stato della connessione per la mappa |
 
 Nessun `ACCESS_BACKGROUND_LOCATION`: la posizione si aggiorna solo ad app aperta; i widget usano l'ultima rilevata.
 In modalità approssimata nel database (e quindi nelle richieste) entra solo il centro di una cella di ~2 km.

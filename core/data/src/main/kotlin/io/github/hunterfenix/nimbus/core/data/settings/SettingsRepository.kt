@@ -4,7 +4,9 @@ import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.hunterfenix.nimbus.core.model.RadarProvider
 import io.github.hunterfenix.nimbus.core.source.radar.RainViewerApiSource
@@ -58,7 +60,24 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[RADAR_OPACITY] = v.coerceIn(0.1f, 1f) }
     }
 
+    /** Notifiche delle allerte MeteoAlarm: opt-in (serve il permesso POST_NOTIFICATIONS). */
+    val alertNotifications: Flow<Boolean> = store.data.map { it[ALERT_NOTIFICATIONS] ?: false }
+
+    suspend fun setAlertNotifications(enabled: Boolean) {
+        store.edit { it[ALERT_NOTIFICATIONS] = enabled }
+    }
+
+    /** Identificatori CAP già notificati: persistenti, così un riavvio non ripete le notifiche. */
+    val notifiedAlerts: Flow<Set<String>> = store.data.map { it[NOTIFIED_ALERTS].orEmpty() }
+
+    suspend fun markNotified(ids: Set<String>, keep: Set<String>) {
+        // Si tengono solo gli id ancora presenti nel feed: l'insieme non cresce all'infinito.
+        store.edit { it[NOTIFIED_ALERTS] = (it[NOTIFIED_ALERTS].orEmpty() intersect keep) + ids }
+    }
+
     private companion object {
+        val ALERT_NOTIFICATIONS = booleanPreferencesKey("alert_notifications")
+        val NOTIFIED_ALERTS = stringSetPreferencesKey("notified_alerts")
         val LOCATION_MODE = stringPreferencesKey("location_mode")
         val RADAR_PROVIDER = stringPreferencesKey("radar_provider")
         val RADAR_OPACITY = floatPreferencesKey("radar_opacity")

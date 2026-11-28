@@ -6,7 +6,14 @@ import io.github.hunterfenix.nimbus.core.data.location.AndroidDeviceLocationProv
 import io.github.hunterfenix.nimbus.core.data.location.DeviceLocationController
 import io.github.hunterfenix.nimbus.core.data.location.DeviceLocationProvider
 import io.github.hunterfenix.nimbus.core.data.settings.SettingsRepository
+import io.github.hunterfenix.nimbus.core.data.alerts.AlertRepository
+import io.github.hunterfenix.nimbus.core.data.alerts.BackgroundScheduler
+import io.github.hunterfenix.nimbus.core.data.alerts.RegionData
+import io.github.hunterfenix.nimbus.core.data.repository.AirQualityRepository
 import io.github.hunterfenix.nimbus.core.data.repository.CompareRepository
+import io.github.hunterfenix.nimbus.core.source.alerts.MeteoAlarmSource
+import io.github.hunterfenix.nimbus.core.source.openmeteo.OpenMeteoAirQualitySource
+import io.github.hunterfenix.nimbus.widget.alerts.WorkBackgroundScheduler
 import io.github.hunterfenix.nimbus.core.data.repository.DatasetCache
 import io.github.hunterfenix.nimbus.core.data.repository.ForecastRepository
 import io.github.hunterfenix.nimbus.core.data.repository.ModelRunRepository
@@ -69,6 +76,8 @@ val networkModule = module {
         )
     }
     single { RadarRepository(get(), get()) }
+    single { OpenMeteoAirQualitySource(get()) }
+    single { MeteoAlarmSource(get()) }
 }
 
 /** Persistenza e repository: singleton, così app e (in futuro) widget condividono cache e lock. */
@@ -90,6 +99,10 @@ val dataModule = module {
         )
     }
     single { CompareRepository(get(), get(), get()) }
+    single { AirQualityRepository(get(), get()) }
+    // Confini regionali caricati solo al primo uso (lazy): ~130 KB di JSON, non all'avvio.
+    single { AlertRepository(get(), { RegionData.load(androidContext()) }, get()) }
+    single<BackgroundScheduler> { WorkBackgroundScheduler(androidContext()) }
     single { ModelRunRepository(get(), get()) }
     single { SettingsRepository(androidContext()) }
     single<DeviceLocationProvider> { AndroidDeviceLocationProvider(androidContext()) }

@@ -53,6 +53,7 @@ fun ForecastPage(locationId: Long, isActive: Boolean, onCompare: (Long) -> Unit 
         onRefresh = { viewModel.refresh(force = true) },
         onChangeModel = viewModel::setModel,
         onCompare = { onCompare(locationId) },
+        onAlertNotifications = viewModel::setAlertNotifications,
     )
 }
 
@@ -65,6 +66,7 @@ fun ForecastContent(
     units: UnitPreferences = UnitPreferences(),
     onChangeModel: (String) -> Unit = {},
     onCompare: () -> Unit = {},
+    onAlertNotifications: (Boolean) -> Unit = {},
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val fmt = remember(locale, units) { WeatherFormatter(units, locale) }
@@ -107,6 +109,10 @@ fun ForecastContent(
                             }
                         }
                     }
+                    // Allerte subito sotto l'intestazione: sono l'informazione più urgente.
+                    ui.alerts?.takeIf { it.alerts.any { a -> a.isActiveOrUpcoming(ui.now) } }?.let { a ->
+                        item { AlertsCard(a, ui.alertNotifications, ui.now, forecast.zone, fmt, onAlertNotifications) }
+                    }
                     item { CurrentHeader(forecast.current, currentHour, today, fmt) }
                     sel.nowcastSummary?.let { summary ->
                         item { NowcastCard(summary, nowcast, forecast.zone, fmt) }
@@ -115,6 +121,11 @@ fun ForecastContent(
                     item { ChartsCard(hours, data.ensemble, forecast.zone, ui.now, fmt) }
                     item { DetailsGrid(forecast, currentHour, today, ui.now, fmt) }
                     item { DailyCard(days, ui.now, forecast.zone, fmt, sel.ensembleDays) }
+                    ui.air?.let { aq -> item { AirQualityCard(aq, ui.now, fmt) } }
+                    // Senza allerte attive la scheda sta più in basso (serve per l'interruttore notifiche).
+                    ui.alerts?.takeIf { it.alerts.none { a -> a.isActiveOrUpcoming(ui.now) } }?.let { a ->
+                        item { AlertsCard(a, ui.alertNotifications, ui.now, forecast.zone, fmt, onAlertNotifications) }
+                    }
                     if (location != null) {
                         item {
                             ModelCard(

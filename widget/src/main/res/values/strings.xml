@@ -11,4 +11,7 @@
     <string name="widget_radar_name">Nimbus · radar</string>
     <string name="widget_radar_description">Rain radar around your main location</string>
     <string name="widget_radar_loading">Loading radar…</string>
+    <string name="alert_channel_name">Weather alerts</string>
+    <string name="alert_channel_description">MeteoAlarm warnings for the regions of your locations</string>
+    <string name="alert_notification_window">%1$s – %2$s</string>
 </resources>

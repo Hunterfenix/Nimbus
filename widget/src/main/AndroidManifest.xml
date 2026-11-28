@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Il manifest di una libreria viene fuso in quello dell'app: i receiver dei widget vivono qui. -->
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Notifiche delle allerte (Android 13+): richiesto a runtime solo quando l'utente le attiva. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+
     <application>
         <receiver
             android:name=".CompactWeatherWidgetReceiver"
