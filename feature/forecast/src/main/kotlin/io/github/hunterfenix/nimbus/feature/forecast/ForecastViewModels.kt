@@ -45,13 +45,13 @@ class HomeViewModel(
 
     /** All'apertura dell'app: aggiorna la posizione se attiva (al massimo ogni 10 min). */
     fun onAppStart() {
-        viewModelScope.launch { deviceLocation.update() }
+        deviceLocation.requestUpdate()
     }
 
     /** [mode] null = l'utente ha negato il permesso nel dialogo di sistema. */
     fun onLocationModeChosen(mode: LocationMode?) {
         _permissionDenied.value = mode == null
-        if (mode != null) viewModelScope.launch { deviceLocation.setMode(mode) }
+        if (mode != null) deviceLocation.requestMode(mode)
     }
 }
 

@@ -46,6 +46,7 @@ import io.github.hunterfenix.nimbus.core.model.CurrentConditions
 import io.github.hunterfenix.nimbus.core.model.DailyPoint
 import io.github.hunterfenix.nimbus.core.model.EnsembleDay
 import io.github.hunterfenix.nimbus.core.model.Reliability
+import io.github.hunterfenix.nimbus.core.model.WeatherCode
 import io.github.hunterfenix.nimbus.core.model.Forecast
 import io.github.hunterfenix.nimbus.core.model.HourlyPoint
 import io.github.hunterfenix.nimbus.core.model.NowcastStep
@@ -111,7 +112,8 @@ internal fun errorMessage(error: SourceError): String = when (error) {
 
 @Composable
 internal fun CurrentHeader(current: CurrentConditions?, hour: HourlyPoint?, today: DailyPoint?, fmt: WeatherFormatter) {
-    val code = current?.weatherCode ?: hour?.weatherCode ?: return
+    // Codice "attuale" sconosciuto (modello che non lo fornisce) → quello dell'ora corrente.
+    val code = current?.weatherCode?.takeIf { it != WeatherCode.Unknown } ?: hour?.weatherCode ?: return
     val isDay = current?.isDay ?: hour?.isDay ?: true
     val temp = current?.temperature ?: hour?.temperature
     val apparent = current?.apparentTemperature ?: hour?.apparentTemperature

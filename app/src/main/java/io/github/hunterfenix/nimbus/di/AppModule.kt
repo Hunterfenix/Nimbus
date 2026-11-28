@@ -28,6 +28,9 @@ import io.github.hunterfenix.nimbus.feature.forecast.forecastFeatureModule
 import io.github.hunterfenix.nimbus.feature.locations.locationsFeatureModule
 import io.github.hunterfenix.nimbus.widget.WidgetUpdater
 import java.time.Clock
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
@@ -65,7 +68,9 @@ val dataModule = module {
     single { ModelRunRepository(get(), get()) }
     single { SettingsRepository(androidContext()) }
     single<DeviceLocationProvider> { AndroidDeviceLocationProvider(androidContext()) }
-    single { DeviceLocationController(get(), get(), get(), get(), get()) }
+    // Scope dell'app per lavori che devono sopravvivere alle schermate (es. ricerca posizione).
+    single<CoroutineScope> { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
+    single { DeviceLocationController(get(), get(), get(), get(), get(), get()) }
 }
 
 val appModule = module {

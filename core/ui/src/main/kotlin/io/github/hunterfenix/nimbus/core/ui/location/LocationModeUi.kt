@@ -129,6 +129,9 @@ fun OpenAppSettingsButton() {
 @Composable
 fun SavedLocation.displayName(): String = if (isDeviceLocation) stringResource(R.string.my_location) else name
 
-/** Sottotitolo: per la posizione del telefono le coordinate (≈ se approssimate). */
-fun SavedLocation.displaySubtitle(): String =
-    if (isDeviceLocation) String.format(Locale.ROOT, "≈ %.3f, %.3f", point.latitude, point.longitude) else subtitle
+/** Sottotitolo: per la posizione del telefono le coordinate ("≈" e 3 decimali se approssimate). */
+fun SavedLocation.displaySubtitle(mode: LocationMode = LocationMode.Approximate): String = when {
+    !isDeviceLocation -> subtitle
+    mode == LocationMode.Precise -> String.format(Locale.ROOT, "%.4f, %.4f", point.latitude, point.longitude)
+    else -> String.format(Locale.ROOT, "≈ %.3f, %.3f", point.latitude, point.longitude)
+}

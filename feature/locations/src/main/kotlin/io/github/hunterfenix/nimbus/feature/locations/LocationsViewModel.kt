@@ -50,7 +50,7 @@ class LocationsViewModel(
     /** [mode] null = permesso negato nel dialogo di sistema. */
     fun onLocationModeChosen(mode: LocationMode?) {
         _permissionDenied.value = mode == null
-        if (mode != null) viewModelScope.launch { deviceLocation.setMode(mode) }
+        if (mode != null) deviceLocation.requestMode(mode)
     }
 
     private val _query = MutableStateFlow("")

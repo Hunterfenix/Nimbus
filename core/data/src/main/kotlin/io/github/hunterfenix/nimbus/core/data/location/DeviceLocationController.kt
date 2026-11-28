@@ -8,7 +8,11 @@ import io.github.hunterfenix.nimbus.core.model.LocationMode
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,6 +42,11 @@ class DeviceLocationController(
     private val locations: LocationRepository,
     private val forecasts: ForecastRepository,
     private val clock: Clock,
+    /**
+     * Scope dell'APPLICAZIONE, non di una schermata: la ricerca della posizione (fino a ~1 min
+     * col GPS) non deve morire se l'utente torna indietro mentre è in corso.
+     */
+    private val appScope: CoroutineScope,
 ) {
     private val _status = MutableStateFlow<DeviceLocationStatus>(DeviceLocationStatus.Idle)
     val status: StateFlow<DeviceLocationStatus> = _status.asStateFlow()
@@ -45,6 +54,15 @@ class DeviceLocationController(
 
     private val lock = Mutex()
     private var lastAttempt: Instant? = null
+
+    /** Versioni "fire and forget" per la UI: girano nello scope dell'app. */
+    fun requestMode(mode: LocationMode) {
+        appScope.launch { setMode(mode) }
+    }
+
+    fun requestUpdate(force: Boolean = false) {
+        appScope.launch { update(force) }
+    }
 
     /** Chiamato dopo che l'utente ha scelto (e la UI ha ottenuto il permesso, se serve). */
     suspend fun setMode(mode: LocationMode) {
@@ -73,7 +91,16 @@ class DeviceLocationController(
         }
         lastAttempt = now
         _status.value = DeviceLocationStatus.Locating
-        val raw = provider.currentLocation()
+        val raw = try {
+            provider.currentLocation()
+        } finally {
+            // Se la ricerca è stata interrotta (cancellazione) non restiamo "in ricerca" per
+            // sempre, e il prossimo tentativo non deve aspettare i 10 minuti.
+            if (_status.value == DeviceLocationStatus.Locating && !currentCoroutineContext().isActive) {
+                _status.value = DeviceLocationStatus.Idle
+                lastAttempt = null
+            }
+        }
         if (raw == null) {
             _status.value = DeviceLocationStatus.NotFound
             return@withLock

@@ -30,6 +30,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 
 class DeviceLocationControllerTest {
@@ -73,7 +74,7 @@ class DeviceLocationControllerTest {
         val provider = FakeProvider()
         val locations = LocationRepository(locDao, geo)
         val forecasts = ForecastRepository(locDao, cacheDao, source, RefreshPolicy(), clock, StandardTestDispatcher(scope.testScheduler))
-        val controller = DeviceLocationController(settings, provider, locations, forecasts, clock)
+        val controller = DeviceLocationController(settings, provider, locations, forecasts, clock, scope.backgroundScope)
     }
 
     @Test fun `approximate mode never stores or sends the real coordinates`() = runTest {
@@ -123,6 +124,29 @@ class DeviceLocationControllerTest {
         f.controller.setMode(LocationMode.Off)
         assertNull(f.locDao.getDevice())
         assertEquals(LocationMode.Off, f.settings.locationMode.first())
+    }
+
+    @Test fun `an interrupted search does not stay stuck on locating`() = runTest {
+        val f = Fixture(this)
+        val gate = kotlinx.coroutines.CompletableDeferred<GeoPoint?>()
+        val slow = object : DeviceLocationProvider by f.provider {
+            override suspend fun currentLocation(): GeoPoint? = gate.await()
+        }
+        val c = DeviceLocationController(f.settings, slow, f.locations, f.forecasts, f.clock, backgroundScope)
+        f.settings.setLocationMode(LocationMode.Approximate)
+        val job = launch { c.update() }
+        testScheduler.advanceUntilIdle()
+        assertEquals(DeviceLocationStatus.Locating, c.status.value)
+        job.cancel() // l'utente esce dalla schermata
+        testScheduler.advanceUntilIdle()
+        assertEquals(DeviceLocationStatus.Idle, c.status.value)
+        // E un nuovo tentativo parte subito, senza aspettare 10 minuti.
+        val again = launch { c.update() }
+        testScheduler.advanceUntilIdle()
+        assertEquals(DeviceLocationStatus.Locating, c.status.value)
+        gate.complete(GeoPoint(41.99, 12.72))
+        again.join()
+        assertEquals(DeviceLocationStatus.Idle, c.status.value)
     }
 
     @Test fun `missing permission or disabled location are reported`() = runTest {

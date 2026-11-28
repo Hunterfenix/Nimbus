@@ -92,7 +92,7 @@ fun ForecastHomeScreen(
             onUseLocation = { requestMode(LocationMode.Approximate) },
             onSearch = onOpenLocations,
         )
-        else -> LocationsPager(list, targetLocationId, status, onOpenLocations, onOpenCompare)
+        else -> LocationsPager(list, targetLocationId, status, mode ?: LocationMode.Off, onOpenLocations, onOpenCompare)
     }
 }
 
@@ -111,6 +111,7 @@ private fun LocationsPager(
     list: List<SavedLocation>,
     targetLocationId: Long?,
     status: DeviceLocationStatus,
+    mode: LocationMode,
     onOpenLocations: () -> Unit,
     onOpenCompare: (Long) -> Unit,
 ) {
@@ -135,7 +136,7 @@ private fun LocationsPager(
                     Column {
                         Text(current.displayName(), maxLines = 1, overflow = TextOverflow.Ellipsis)
                         Text(
-                            (if (current.isDeviceLocation) statusText(status) else null) ?: current.displaySubtitle(),
+                            (if (current.isDeviceLocation) statusText(status) else null) ?: current.displaySubtitle(mode),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,

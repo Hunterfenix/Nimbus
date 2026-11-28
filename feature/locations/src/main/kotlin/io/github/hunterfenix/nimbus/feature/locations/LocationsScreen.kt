@@ -226,7 +226,7 @@ private fun DeviceLocationCard(
                     style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.padding(start = 8.dp).weight(1f),
                 )
-                if (device != null) TextButton(onClick = onOpen) { Text(device.displaySubtitle()) }
+                if (device != null) TextButton(onClick = onOpen) { Text(device.displaySubtitle(mode)) }
             }
             LocationModeSelector(mode, onSelect)
             val statusRes = when {

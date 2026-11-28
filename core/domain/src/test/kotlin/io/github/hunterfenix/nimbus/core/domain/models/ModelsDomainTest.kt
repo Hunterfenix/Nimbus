@@ -41,6 +41,19 @@ class ModelsDomainTest {
         assertEquals(t0.plusSeconds(3600L * 71), AutoItaliaMerger.primaryHorizon(icon))
     }
 
+    @Test fun `current conditions are merged field by field`() {
+        val t = Instant.parse("2026-11-29T22:15:00Z")
+        fun cur(temp: Double?, code: WeatherCode, gusts: Double?) =
+            io.github.hunterfenix.nimbus.core.model.CurrentConditions(t, temp, null, null, false, null, code, null, null, null, null, gusts)
+        // Come ICON-2I sul telefono: temperatura sì, weather_code no.
+        val icon = forecast(listOf(hour(0, 7.0))).copy(current = cur(7.0, WeatherCode.Unknown, null))
+        val ecmwf = forecast(listOf(hour(0, 8.0))).copy(current = cur(8.0, WeatherCode.Overcast, 30.0))
+        val c = AutoItaliaMerger.merge(icon, ecmwf).current!!
+        assertEquals(7.0, c.temperature)
+        assertEquals(WeatherCode.Overcast, c.weatherCode)
+        assertEquals(30.0, c.windGusts)
+    }
+
     @Test fun `merged daily is recomputed so the boundary day mixes models honestly`() {
         val icon = forecast((0 until 96).map { hour(it, if (it < 60) 10.0 else null) })
         val ecmwf = forecast(

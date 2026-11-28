@@ -5,6 +5,7 @@ import io.github.hunterfenix.nimbus.core.data.repository.ForecastRepository
 import io.github.hunterfenix.nimbus.core.data.repository.LocationRepository
 import io.github.hunterfenix.nimbus.core.domain.forecast.ForecastSelectors
 import io.github.hunterfenix.nimbus.core.model.UnitPreferences
+import io.github.hunterfenix.nimbus.core.model.WeatherCode
 import io.github.hunterfenix.nimbus.core.ui.format.WeatherFormatter
 import io.github.hunterfenix.nimbus.core.ui.weather.iconRes
 import io.github.hunterfenix.nimbus.core.ui.weather.labelRes
@@ -57,7 +58,8 @@ internal object WidgetSnapshotLoader {
         val hour = ForecastSelectors.currentHour(forecast, now)
         val current = forecast.current?.takeIf { Duration.between(it.time, now) < CURRENT_MAX_AGE }
         val today = ForecastSelectors.today(forecast, now)
-        val code = current?.weatherCode ?: hour?.weatherCode ?: return WidgetContentState.NoData(name)
+        val code = current?.weatherCode?.takeIf { it != WeatherCode.Unknown } ?: hour?.weatherCode
+            ?: return WidgetContentState.NoData(name)
         val isDay = current?.isDay ?: hour?.isDay ?: true
 
         val hours = ForecastSelectors.upcomingHours(forecast, now, 7).drop(1).map { h ->

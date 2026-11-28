@@ -1,5 +1,6 @@
 package io.github.hunterfenix.nimbus.core.domain.models
 
+import io.github.hunterfenix.nimbus.core.model.CurrentConditions
 import io.github.hunterfenix.nimbus.core.model.DailyPoint
 import io.github.hunterfenix.nimbus.core.model.Forecast
 import io.github.hunterfenix.nimbus.core.model.HourlyPoint
@@ -39,7 +40,7 @@ object AutoItaliaMerger {
             gridPoint = primary.gridPoint,
             elevation = primary.elevation,
             zone = primary.zone,
-            current = primary.current ?: fallback.current,
+            current = mergeCurrent(primary.current, fallback.current),
             nowcast = mergeNowcast(primary.nowcast, fallback.nowcast),
             hourly = hourly,
             daily = daily,
@@ -73,9 +74,34 @@ object AutoItaliaMerger {
         isDay = f.isDay,
     )
 
+    /**
+     * Anche le condizioni attuali vanno unite campo per campo: ICON-2I può non fornire alcune
+     * variabili (es. weather_code) e prenderne il blocco intero darebbe "condizione sconosciuta".
+     */
+    private fun mergeCurrent(p: CurrentConditions?, f: CurrentConditions?): CurrentConditions? {
+        if (p == null || f == null) return p ?: f
+        return CurrentConditions(
+            time = p.time,
+            temperature = p.temperature ?: f.temperature,
+            apparentTemperature = p.apparentTemperature ?: f.apparentTemperature,
+            relativeHumidity = p.relativeHumidity ?: f.relativeHumidity,
+            isDay = p.isDay,
+            precipitation = p.precipitation ?: f.precipitation,
+            weatherCode = if (p.weatherCode != WeatherCode.Unknown) p.weatherCode else f.weatherCode,
+            cloudCover = p.cloudCover ?: f.cloudCover,
+            pressureMsl = p.pressureMsl ?: f.pressureMsl,
+            windSpeed = p.windSpeed ?: f.windSpeed,
+            windDirection = p.windDirection ?: f.windDirection,
+            windGusts = p.windGusts ?: f.windGusts,
+        )
+    }
+
     private fun mergeNowcast(p: List<NowcastStep>, f: List<NowcastStep>): List<NowcastStep> {
         val byTime = p.associateBy { it.time }
-        return f.map { step -> byTime[step.time]?.takeIf { it.precipitation != null } ?: step }
+        return f.map { step ->
+            val p = byTime[step.time]?.takeIf { it.precipitation != null } ?: return@map step
+            if (p.weatherCode == WeatherCode.Unknown) p.copy(weatherCode = step.weatherCode) else p
+        }
     }
 }
 
