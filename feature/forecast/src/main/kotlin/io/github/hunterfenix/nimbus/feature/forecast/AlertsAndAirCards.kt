@@ -52,6 +52,7 @@ import io.github.hunterfenix.nimbus.core.ui.format.WeatherFormatter
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.roundToInt
+import io.github.hunterfenix.nimbus.core.ui.icons.InfoIcons
 
 // ---------------------------------------------------------------------------------------
 // Allerte MeteoAlarm
@@ -78,7 +79,7 @@ internal fun AlertsCard(
     val region = result?.region ?: return // fuori Italia: MeteoAlarm IT non si applica
     val active = result.alerts.filter { it.isActiveOrUpcoming(now) }
 
-    SectionCard(stringResource(R.string.alerts_title, region.name)) {
+    SectionCard(stringResource(R.string.alerts_title, region.name), InfoIcons.Alerts) {
         if (active.isEmpty()) {
             Text(stringResource(R.string.alerts_none), style = MaterialTheme.typography.bodyMedium)
         } else {
@@ -161,7 +162,7 @@ internal fun AirQualityCard(air: AirQualityForecast, now: Instant, fmt: WeatherF
     val aqi = current.europeanAqi
     val level = AirQualityScale.level(aqi, Pollutant.Aqi)
 
-    SectionCard(stringResource(R.string.air_title)) {
+    SectionCard(stringResource(R.string.air_title), InfoIcons.AirQuality) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(aqi?.roundToInt()?.toString() ?: WeatherFormatter.DASH, style = MaterialTheme.typography.displaySmall)
             if (level != null) {

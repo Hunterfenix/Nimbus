@@ -66,6 +66,9 @@ import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
 import io.github.hunterfenix.nimbus.core.ui.R as UiR
+import androidx.compose.ui.graphics.vector.ImageVector
+import io.github.hunterfenix.nimbus.core.ui.icons.InfoIcons
+import androidx.compose.material3.Icon
 
 // Colori "semantici" fissi: la pioggia è blu e le temperature vanno dal freddo al caldo
 // indipendentemente dal tema dinamico (il significato non deve cambiare con lo sfondo).
@@ -161,7 +164,7 @@ internal fun NowcastCard(summary: NowcastSummary, steps: List<NowcastStep>, zone
         is NowcastSummary.RainingNow -> summary.stopsAt?.let { stringResource(R.string.nowcast_until, fmt.time(it, zone)) }
             ?: stringResource(R.string.nowcast_ongoing)
     }
-    SectionCard(stringResource(R.string.section_nowcast)) {
+    SectionCard(stringResource(R.string.section_nowcast), InfoIcons.Nowcast) {
         Text(text, style = MaterialTheme.typography.bodyLarge)
         if (summary !is NowcastSummary.Dry) {
             val maxMm = max(1.0, steps.maxOf { it.precipitation ?: 0.0 })
@@ -207,7 +210,7 @@ internal fun HourlyCard(
 ) {
     if (hours.isEmpty()) return
     val showRange = hours.any { it.time in ensembleRange }
-    SectionCard(stringResource(R.string.section_hourly)) {
+    SectionCard(stringResource(R.string.section_hourly), InfoIcons.Hourly) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(hours, key = { it.time.epochSecond }) { h ->
                 val local = h.time.atZone(zone)
@@ -272,7 +275,7 @@ private fun HourItem(label: String, h: HourlyPoint, fmt: WeatherFormatter, pop: 
 // Dettagli
 // ---------------------------------------------------------------------------------------
 
-private data class Tile(val title: String, val value: String, val detail: String?, val windFrom: Double? = null)
+private data class Tile(val icon: ImageVector, val title: String, val value: String, val detail: String?, val windFrom: Double? = null)
 
 @Composable
 internal fun DetailsGrid(
@@ -290,6 +293,7 @@ internal fun DetailsGrid(
 
     val tiles = listOf(
         Tile(
+            InfoIcons.Wind,
             stringResource(R.string.tile_wind),
             fmt.windSpeed(current?.windSpeed ?: hour?.windSpeed),
             listOfNotNull(
@@ -299,11 +303,13 @@ internal fun DetailsGrid(
             windFrom = windDir,
         ),
         Tile(
+            InfoIcons.Humidity,
             stringResource(R.string.tile_humidity),
             fmt.percent(current?.relativeHumidity ?: hour?.relativeHumidity),
             stringResource(R.string.dew_point, fmt.temperature(hour?.dewPoint)),
         ),
         Tile(
+            InfoIcons.Pressure,
             stringResource(R.string.tile_pressure),
             fmt.pressure(current?.pressureMsl ?: hour?.pressureMsl),
             tendency?.let {
@@ -316,6 +322,7 @@ internal fun DetailsGrid(
             },
         ),
         Tile(
+            InfoIcons.Clouds,
             stringResource(R.string.tile_clouds),
             fmt.percent(current?.cloudCover ?: hour?.cloudCover),
             stringResource(
@@ -329,6 +336,7 @@ internal fun DetailsGrid(
             val uvNow = hour?.uvIndex ?: camsUv.first
             val uvMax = today?.uvIndexMax ?: camsUv.second
             Tile(
+                InfoIcons.Uv,
                 stringResource(R.string.tile_uv),
                 fmt.uv(uvNow),
                 listOfNotNull(
@@ -337,13 +345,15 @@ internal fun DetailsGrid(
                 ).joinToString(" · ").ifEmpty { null },
             )
         },
-        Tile(stringResource(R.string.tile_visibility), fmt.visibility(hour?.visibility), null),
+        Tile(InfoIcons.Visibility, stringResource(R.string.tile_visibility), fmt.visibility(hour?.visibility), null),
         Tile(
+            InfoIcons.Sun,
             stringResource(R.string.tile_sun),
             "${fmt.time(today?.sunrise, forecast.zone)} – ${fmt.time(today?.sunset, forecast.zone)}",
             today?.daylightDurationSeconds?.let { stringResource(R.string.daylight, fmt.durationHoursMinutes(it)) },
         ),
         Tile(
+            InfoIcons.Precipitation,
             stringResource(R.string.tile_precip_today),
             fmt.precipitation(today?.precipitationSum),
             today?.precipitationProbabilityMax?.let { stringResource(R.string.precip_prob_max, fmt.percent(it)) },
@@ -380,7 +390,11 @@ internal const val DETAIL_TILE_TAG = "detail_tile"
 private fun DetailTile(tile: Tile, modifier: Modifier) {
     Card(modifier = modifier.testTag(DETAIL_TILE_TAG).semantics(mergeDescendants = true) { }) {
         Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(tile.title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(tile.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(tile.title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(tile.value, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f, fill = false))
                 if (tile.windFrom != null) {
@@ -433,7 +447,7 @@ internal fun DailyCard(
     val hi = days.mapNotNull { it.temperatureMax }.maxOrNull() ?: return
     val todayDate = now.atZone(zone).toLocalDate()
 
-    SectionCard(stringResource(R.string.section_daily, days.size)) {
+    SectionCard(stringResource(R.string.section_daily, days.size), InfoIcons.Daily) {
         days.forEachIndexed { index, d ->
             if (index > 0) HorizontalDivider()
             DayRow(d, if (d.date == todayDate) stringResource(R.string.today) else fmt.weekdayShort(d.date), lo, hi, fmt, ensembleDays[d.date])
@@ -543,13 +557,20 @@ private val ReliableGreen = Color(0xFF2E9E5B)
 // ---------------------------------------------------------------------------------------
 
 @Composable
-internal fun SectionCard(title: String, content: @Composable () -> Unit) {
+internal fun SectionCard(title: String, icon: ImageVector? = null, content: @Composable () -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            // Icona decorativa: il titolo dice già di cosa si tratta (TalkBack legge solo quello).
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) { heading() }) {
+                if (icon != null) {
+                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(title, style = MaterialTheme.typography.titleMedium)
+            }
             content()
         }
     }

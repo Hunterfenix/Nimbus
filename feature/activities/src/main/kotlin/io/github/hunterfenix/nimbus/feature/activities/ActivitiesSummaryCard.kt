@@ -23,6 +23,11 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 import io.github.hunterfenix.nimbus.core.ui.locale.rememberAppLocale
 import io.github.hunterfenix.nimbus.core.ui.units.rememberWeatherFormatter
+import androidx.compose.ui.graphics.vector.ImageVector
+import io.github.hunterfenix.nimbus.core.ui.icons.InfoIcons
+import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
 
 /**
  * Riassunto dei profili sulla pagina previsioni: una riga per attività, tocco = scheda.
@@ -60,12 +65,12 @@ fun ActivitiesSummaryCard(locationId: Long, isActive: Boolean, onOpen: (tab: Int
     val pvTomorrow = r.solar.days.firstOrNull { it.date == today.plusDays(1) }?.kWh
     val solar = stringResource(R.string.summary_solar, pvToday ?: 0.0, pvTomorrow ?: 0.0)
 
-    Section(stringResource(R.string.activities_title)) {
+    Section(stringResource(R.string.activities_title), InfoIcons.Activities) {
         Column {
-            SummaryRow(stringResource(R.string.tab_astro), astro) { onOpen(ActivityTab.Astro.ordinal) }
-            SummaryRow(stringResource(R.string.tab_outdoor), outdoor) { onOpen(ActivityTab.Outdoor.ordinal) }
-            SummaryRow(stringResource(R.string.tab_garden), garden) { onOpen(ActivityTab.Garden.ordinal) }
-            SummaryRow(stringResource(R.string.tab_solar), solar) { onOpen(ActivityTab.Solar.ordinal) }
+            SummaryRow(InfoIcons.Astro, stringResource(R.string.tab_astro), astro) { onOpen(ActivityTab.Astro.ordinal) }
+            SummaryRow(InfoIcons.Outdoor, stringResource(R.string.tab_outdoor), outdoor) { onOpen(ActivityTab.Outdoor.ordinal) }
+            SummaryRow(InfoIcons.Garden, stringResource(R.string.tab_garden), garden) { onOpen(ActivityTab.Garden.ordinal) }
+            SummaryRow(InfoIcons.Solar, stringResource(R.string.tab_solar), solar) { onOpen(ActivityTab.Solar.ordinal) }
         }
     }
 }
@@ -74,9 +79,11 @@ private fun weekday(d: java.time.LocalDate, locale: Locale) =
     d.dayOfWeek.getDisplayName(java.time.format.TextStyle.FULL, locale)
 
 @Composable
-private fun SummaryRow(label: String, value: String, onClick: () -> Unit) {
+private fun SummaryRow(icon: ImageVector, label: String, value: String, onClick: () -> Unit) {
     Row(Modifier.fillMaxWidth().clickable(onClick = onClick).padding(vertical = 8.dp)) {
-        Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, modifier = Modifier.width(110.dp))
+        Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium, modifier = Modifier.width(102.dp))
         Text(value, style = MaterialTheme.typography.bodyMedium, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
     }
 }

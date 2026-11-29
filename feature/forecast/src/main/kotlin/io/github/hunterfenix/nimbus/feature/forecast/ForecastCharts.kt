@@ -36,6 +36,7 @@ import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.roundToInt
 import io.github.hunterfenix.nimbus.core.ui.R as UiR
+import io.github.hunterfenix.nimbus.core.ui.icons.InfoIcons
 
 private enum class ChartTab(val label: Int) {
     Temperature(R.string.chart_temperature),
@@ -60,7 +61,7 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
     // Colori fissi, non quelli del tema dinamico: vedi ChartPalette.
     val palette = chartPalette()
 
-    SectionCard(stringResource(R.string.section_charts)) {
+    SectionCard(stringResource(R.string.section_charts), InfoIcons.Charts) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             ChartTab.entries.forEach { t ->
                 FilterChip(selected = tab == t, onClick = { tab = t }, label = { Text(stringResource(t.label)) })
