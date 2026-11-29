@@ -13,7 +13,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.hunterfenix.nimbus.core.model.EnsembleSummary
@@ -21,17 +20,16 @@ import io.github.hunterfenix.nimbus.core.model.HourlyPoint
 import io.github.hunterfenix.nimbus.core.ui.chart.Axis
 import io.github.hunterfenix.nimbus.core.ui.chart.AxisSpec
 import io.github.hunterfenix.nimbus.core.ui.chart.ChartLayer
+import io.github.hunterfenix.nimbus.core.ui.chart.ChartLegend
+import io.github.hunterfenix.nimbus.core.ui.chart.LegendItem
+import io.github.hunterfenix.nimbus.core.ui.chart.LegendMark
+import io.github.hunterfenix.nimbus.core.ui.chart.chartPalette
 import io.github.hunterfenix.nimbus.core.ui.chart.TimeSeriesChart
 import io.github.hunterfenix.nimbus.core.ui.format.WeatherFormatter
 import java.time.Instant
 import java.time.ZoneId
 import java.util.Locale
 import kotlin.math.roundToInt
-
-internal val ChartRain = Color(0xFF3D8BE0)
-private val CloudLow = Color(0xFF5F6B76)
-private val CloudMid = Color(0xFF8E9BA6)
-private val CloudHigh = Color(0xFFC3CDD5)
 
 private enum class ChartTab(val label: Int) {
     Temperature(R.string.chart_temperature),
@@ -56,7 +54,8 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
     val times = hours.map { it.time }
     val night = hours.map { !it.isDay }
     val ens = ensemble?.hours?.associateBy { it.time }
-    val colors = MaterialTheme.colorScheme
+    // Colori fissi, non quelli del tema dinamico: vedi ChartPalette.
+    val palette = chartPalette()
 
     SectionCard(stringResource(R.string.section_charts)) {
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -75,8 +74,8 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                 TimeSeriesChart(
                     times, zone,
                     layers = listOf(
-                        ChartLayer.Band(low, high, colors.primary.copy(alpha = 0.18f)),
-                        ChartLayer.Line(temps, colors.primary),
+                        ChartLayer.Band(low, high, palette.series1.copy(alpha = 0.22f)),
+                        ChartLayer.Line(temps, palette.series1),
                     ),
                     left = AxisSpec(minSpan = 4.0, format = { "${axisNumber(it)}°" }),
                     isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel,
@@ -85,9 +84,13 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                         fmt.temperature(temps.filterNotNull().minOrNull()), fmt.temperature(temps.filterNotNull().maxOrNull()),
                     ),
                 )
-                Legend(
-                    colors.primary to stringResource(R.string.legend_model),
-                    colors.primary.copy(alpha = 0.35f) to if (ensemble != null) stringResource(R.string.legend_band) else stringResource(R.string.ensemble_pending),
+                ChartLegend(
+                    LegendItem(palette.series1, stringResource(R.string.legend_model)),
+                    LegendItem(
+                        palette.series1.copy(alpha = 0.35f),
+                        if (ensemble != null) stringResource(R.string.legend_band) else stringResource(R.string.ensemble_pending),
+                        LegendMark.Block,
+                    ),
                 )
             }
             ChartTab.Precipitation -> {
@@ -97,15 +100,18 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                 TimeSeriesChart(
                     times, zone,
                     layers = listOf(
-                        ChartLayer.Bars(mm, ChartRain),
-                        ChartLayer.Line(prob, colors.tertiary, width = 1.5.dp, dashed = true, axis = Axis.Right),
+                        ChartLayer.Bars(mm, palette.series1),
+                        ChartLayer.Line(prob, palette.series2, dashed = true, axis = Axis.Right),
                     ),
                     left = AxisSpec(min = 0.0, minSpan = 2.0, format = { axisNumber(it) }),
                     right = AxisSpec(min = 0.0, max = 100.0, format = { "${it.roundToInt()}%" }),
                     isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel,
                     contentDescription = stringResource(R.string.chart_precip_desc, fmt.precipitation(mm.filterNotNull().sum())),
                 )
-                Legend(ChartRain to stringResource(R.string.legend_mm), colors.tertiary to stringResource(R.string.legend_probability))
+                ChartLegend(
+                    LegendItem(palette.series1, stringResource(R.string.legend_mm), LegendMark.Block),
+                    LegendItem(palette.series2, stringResource(R.string.legend_probability), LegendMark.Dashed),
+                )
             }
             ChartTab.Wind -> {
                 val speed = hours.map { it.windSpeed }
@@ -113,39 +119,42 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                 TimeSeriesChart(
                     times, zone,
                     layers = listOf(
-                        ChartLayer.Line(gusts, colors.tertiary, width = 1.5.dp, dashed = true),
-                        ChartLayer.Line(speed, colors.primary),
-                        ChartLayer.Arrows(hours.map { it.windDirection }, colors.onSurfaceVariant),
+                        ChartLayer.Line(gusts, palette.series2, dashed = true),
+                        ChartLayer.Line(speed, palette.series1),
+                        ChartLayer.Arrows(hours.map { it.windDirection }, MaterialTheme.colorScheme.onSurfaceVariant),
                     ),
                     left = AxisSpec(min = 0.0, minSpan = 20.0, format = { axisNumber(it) }),
                     isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel,
                     contentDescription = stringResource(R.string.chart_wind_desc, fmt.windSpeed(gusts.filterNotNull().maxOrNull())),
                 )
-                Legend(colors.primary to stringResource(R.string.legend_wind), colors.tertiary to stringResource(R.string.legend_gusts))
+                ChartLegend(
+                    LegendItem(palette.series1, stringResource(R.string.legend_wind)),
+                    LegendItem(palette.series2, stringResource(R.string.legend_gusts), LegendMark.Dashed),
+                )
             }
             ChartTab.Clouds -> {
                 TimeSeriesChart(
                     times, zone,
                     layers = listOf(
-                        ChartLayer.Line(hours.map { it.cloudCoverHigh }, CloudHigh),
-                        ChartLayer.Line(hours.map { it.cloudCoverMid }, CloudMid),
-                        ChartLayer.Line(hours.map { it.cloudCoverLow }, CloudLow, width = 2.5.dp),
+                        ChartLayer.Line(hours.map { it.cloudCoverHigh }, palette.series3, dotted = true),
+                        ChartLayer.Line(hours.map { it.cloudCoverMid }, palette.series2, dashed = true),
+                        ChartLayer.Line(hours.map { it.cloudCoverLow }, palette.series1, width = 2.5.dp),
                     ),
                     left = AxisSpec(min = 0.0, max = 100.0, format = { "${it.roundToInt()}%" }),
                     isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel,
                     contentDescription = stringResource(R.string.chart_clouds_desc),
                 )
-                Legend(
-                    CloudLow to stringResource(R.string.legend_low),
-                    CloudMid to stringResource(R.string.legend_mid),
-                    CloudHigh to stringResource(R.string.legend_high),
+                ChartLegend(
+                    LegendItem(palette.series1, stringResource(R.string.legend_low)),
+                    LegendItem(palette.series2, stringResource(R.string.legend_mid), LegendMark.Dashed),
+                    LegendItem(palette.series3, stringResource(R.string.legend_high), LegendMark.Dotted),
                 )
             }
             ChartTab.Pressure -> {
                 val p = hours.map { it.pressureMsl }
                 TimeSeriesChart(
                     times, zone,
-                    layers = listOf(ChartLayer.Line(p, colors.primary)),
+                    layers = listOf(ChartLayer.Line(p, palette.series1)),
                     left = AxisSpec(minSpan = 10.0, format = { axisNumber(it) }),
                     isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel,
                     contentDescription = stringResource(R.string.chart_pressure_desc, fmt.pressure(p.firstOrNull()), fmt.pressure(p.lastOrNull())),
@@ -155,32 +164,20 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                 TimeSeriesChart(
                     times, zone,
                     layers = listOf(
-                        ChartLayer.Line(hours.map { it.temperature }, colors.primary, width = 1.5.dp),
-                        ChartLayer.Line(hours.map { it.dewPoint }, colors.tertiary),
-                        ChartLayer.Line(hours.map { it.relativeHumidity }, ChartRain, width = 1.5.dp, dashed = true, axis = Axis.Right),
+                        ChartLayer.Line(hours.map { it.temperature }, palette.series1),
+                        ChartLayer.Line(hours.map { it.dewPoint }, palette.series2, dotted = true),
+                        ChartLayer.Line(hours.map { it.relativeHumidity }, palette.series3, dashed = true, axis = Axis.Right),
                     ),
                     left = AxisSpec(minSpan = 4.0, format = { "${axisNumber(it)}°" }),
                     right = AxisSpec(min = 0.0, max = 100.0, format = { "${it.roundToInt()}%" }),
                     isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel,
                     contentDescription = stringResource(R.string.chart_humidity_desc),
                 )
-                Legend(
-                    colors.primary to stringResource(R.string.legend_temperature),
-                    colors.tertiary to stringResource(R.string.legend_dew_point),
-                    ChartRain to stringResource(R.string.legend_humidity),
+                ChartLegend(
+                    LegendItem(palette.series1, stringResource(R.string.legend_temperature)),
+                    LegendItem(palette.series2, stringResource(R.string.legend_dew_point), LegendMark.Dotted),
+                    LegendItem(palette.series3, stringResource(R.string.legend_humidity), LegendMark.Dashed),
                 )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun Legend(vararg items: Pair<Color, String>) {
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        items.forEach { (c, label) ->
-            Row {
-                Text("■ ", color = c, style = MaterialTheme.typography.labelSmall)
-                Text(label, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }

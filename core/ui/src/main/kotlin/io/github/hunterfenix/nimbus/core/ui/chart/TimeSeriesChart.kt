@@ -22,6 +22,7 @@ import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import java.time.Instant
@@ -36,6 +37,21 @@ import kotlin.math.pow
 
 enum class Axis { Left, Right }
 
+internal enum class LineDash { Solid, Dashed, Dotted }
+
+/**
+ * Tratteggio in dp, non in pixel: con intervalli in pixel su uno schermo ad alta densità
+ * (3-4 px per dp) i trattini diventano così corti che la linea sembra continua.
+ */
+internal fun dashEffect(dash: LineDash, density: Density): PathEffect? = with(density) {
+    when (dash) {
+        LineDash.Solid -> null
+        LineDash.Dashed -> PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 5.dp.toPx()))
+        // Trattini quasi nulli + estremità tonde = puntini larghi quanto la linea.
+        LineDash.Dotted -> PathEffect.dashPathEffect(floatArrayOf(0.01f, 4.5.dp.toPx()))
+    }
+}
+
 /** Uno "strato" del grafico. Tutti gli strati condividono l'asse X (una colonna per ora). */
 sealed interface ChartLayer {
     /** Linea; i null interrompono il tratto (niente interpolazione inventata). */
@@ -45,7 +61,15 @@ sealed interface ChartLayer {
         val width: Dp = 2.dp,
         val dashed: Boolean = false,
         val axis: Axis = Axis.Left,
-    ) : ChartLayer
+        val dotted: Boolean = false,
+    ) : ChartLayer {
+        internal val dash: LineDash
+            get() = when {
+                dotted -> LineDash.Dotted
+                dashed -> LineDash.Dashed
+                else -> LineDash.Solid
+            }
+    }
 
     /** Area tra due serie (es. P10–P90 dell'ensemble). */
     data class Band(val low: List<Double?>, val high: List<Double?>, val color: Color) : ChartLayer
@@ -135,7 +159,10 @@ fun TimeSeriesChart(
             val f = (now.epochSecond - times[0].epochSecond) / stepSec
             if (f >= 0 && f <= times.size - 1) {
                 val x = plot.center(0) + (f * plot.slot).toFloat()
-                drawLine(colors.primary, Offset(x, plot.top), Offset(x, plot.bottom), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)))
+                drawLine(
+                    colors.onSurfaceVariant, Offset(x, plot.top), Offset(x, plot.bottom), 1.dp.toPx(),
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(2.dp.toPx(), 2.dp.toPx())),
+                )
             }
         }
     }
@@ -251,7 +278,7 @@ private fun segments(values: List<Double?>): List<List<Pair<Int, Double>>> {
 }
 
 private fun DrawScope.drawLine(layer: ChartLayer.Line, plot: PlotArea, r: Range) {
-    val effect = if (layer.dashed) PathEffect.dashPathEffect(floatArrayOf(10f, 8f)) else null
+    val effect = dashEffect(layer.dash, this)
     for (seg in segments(layer.values)) {
         if (seg.size == 1) {
             val (i, v) = seg[0]

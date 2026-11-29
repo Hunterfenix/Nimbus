@@ -63,6 +63,7 @@
     <string name="outdoor_wind">Vento</string>
     <string name="outdoor_wind_now">Adesso</string>
     <string name="outdoor_gusts">raffiche</string>
+    <string name="outdoor_legend_wind">vento</string>
     <string name="outdoor_gust_max12">Raffica massima, prossime 12 h</string>
     <string name="outdoor_wind_chart">Vento (continuo) e raffiche (tratteggio), prossime 24 h</string>
     <string name="outdoor_sun_rain">Sole e pioggia</string>
@@ -92,7 +93,9 @@
     <string name="solar_today">Oggi</string>
     <string name="solar_tomorrow">Domani</string>
     <string name="solar_chart">Potenza stimata e radiazione solare di oggi</string>
-    <string name="solar_chart_legend">Barre: potenza (kW, sinistra). Tratteggio: GHI, continuo: DNI (W/m², destra).</string>
+    <string name="solar_legend_power">potenza (kW, sinistra)</string>
+    <string name="solar_legend_ghi">GHI (W/m², destra)</string>
+    <string name="solar_legend_dni">DNI (W/m², destra)</string>
     <string name="solar_days">Ultimi e prossimi 7 giorni</string>
     <string name="solar_past_note">Grigio: giorni passati, stimati dalla radiazione del modello (non dal tuo contatore).</string>
     <string name="solar_settings">Il tuo impianto</string>

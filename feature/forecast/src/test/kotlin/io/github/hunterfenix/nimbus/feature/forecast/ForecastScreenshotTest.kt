@@ -3,6 +3,11 @@ package io.github.hunterfenix.nimbus.feature.forecast
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -20,6 +25,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /**
  * Renderizza la schermata sulla JVM (Robolectric + grafica nativa) e la salva in PNG
@@ -62,7 +69,8 @@ class ForecastScreenshotTest {
         compose.onNodeWithText("Prossime 48 ore").assertExists()
         compose.onNodeWithText("Aggiornato 5 min fa").assertExists()
         compose.onNodeWithText("Previsione a 3 giorni").assertExists() // la fixture ha 3 giorni
-        compose.onNodeWithText("Precipitazioni dalle 11:00").assertExists() // primo 15' bagnato: 11:00–11:15
+        // Primo intervallo con ≥ 0.1 mm (WET_THRESHOLD_MM): 10:45–11:00 ora di Roma.
+        compose.onNodeWithText("Precipitazioni dalle 10:45").assertExists()
         compose.onRoot().captureRoboImage("src/test/screenshots/forecast_it_light.png")
     }
 
@@ -70,6 +78,47 @@ class ForecastScreenshotTest {
         render(loaded, ThemeMode.Dark)
         compose.onRoot().captureRoboImage("src/test/screenshots/forecast_it_dark.png")
     }
+
+    /**
+     * Telefono piccolo (320 dp) con caratteri grandi: è il caso in cui le schede dei dettagli
+     * vanno a capo in modo diverso. Le schede di una stessa riga devono avere la stessa altezza.
+     */
+    @Test
+    @Config(sdk = [36], qualifiers = "en-rUS-w320dp-h2400dp-xhdpi", fontScale = 1.3f)
+    fun compactPhoneLargeFont() {
+        render(loaded, ThemeMode.Light)
+        val tiles = compose.onAllNodesWithTag(DETAIL_TILE_TAG).fetchSemanticsNodes()
+        assertTrue(tiles.size >= 8, "expected all detail tiles, got ${tiles.size}")
+        tiles.groupBy { it.boundsInRoot.top }.values.forEach { row ->
+            assertEquals(2, row.size, "two tiles per row on a 320 dp phone")
+            assertEquals(row[0].boundsInRoot.height, row[1].boundsInRoot.height, 0.5f, "tiles in a row must be equally tall")
+        }
+        compose.onRoot().captureRoboImage("src/test/screenshots/forecast_en_compact_large_font.png")
+    }
+
+    /**
+     * Grafici con tre serie (nubi, umidità) nei due temi: le linee devono restare distinguibili
+     * per colore e tratto qualunque sia il tema, perché non usano i colori dinamici.
+     */
+    private fun captureMultiSeriesCharts(mode: ThemeMode) {
+        render(loaded, mode)
+        val name = mode.name.lowercase()
+        compose.onNodeWithText("Clouds").performScrollTo().performClick()
+        compose.onNodeWithText("high").assertExists() // voce della legenda
+        compose.onRoot().captureRoboImage("src/test/screenshots/charts_en_clouds_$name.png")
+        // "Humidity" è anche il titolo di una scheda dei dettagli: la scheda del grafico viene prima.
+        compose.onAllNodesWithText("Humidity").onFirst().performScrollTo().performClick()
+        compose.onNodeWithText("dew point").assertExists()
+        compose.onRoot().captureRoboImage("src/test/screenshots/charts_en_humidity_$name.png")
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "en-rUS-w412dp-h2400dp-xxhdpi")
+    fun multiSeriesChartsLight() = captureMultiSeriesCharts(ThemeMode.Light)
+
+    @Test
+    @Config(sdk = [36], qualifiers = "en-rUS-w412dp-h2400dp-xxhdpi")
+    fun multiSeriesChartsDark() = captureMultiSeriesCharts(ThemeMode.Dark)
 
     @Test fun offlineWithStaleCache() {
         render(loaded.copy(fetchedAt = now.minusSeconds(5 * 3600), error = SourceError.Network), ThemeMode.Light)

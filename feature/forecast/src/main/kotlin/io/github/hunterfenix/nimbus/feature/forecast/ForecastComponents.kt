@@ -3,9 +3,13 @@ package io.github.hunterfenix.nimbus.feature.forecast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -31,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -319,23 +324,39 @@ internal fun DetailsGrid(
         ),
     )
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        tiles.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                row.forEach { DetailTile(it, Modifier.weight(1f)) }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
+    // Due colonne sui telefoni, di più su schermi larghi (tablet, pieghevoli aperti, orizzontale).
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = when {
+            maxWidth >= 840.dp -> 4
+            maxWidth >= 560.dp -> 3
+            else -> 2
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            tiles.chunked(columns).forEach { row ->
+                // IntrinsicSize.Min + fillMaxHeight: le schede di una riga sono alte quanto la più
+                // alta. Senza, ognuna prende l'altezza del proprio testo (es. "Vento" va su due
+                // righe e "Umidità" no) e la griglia risulta disallineata.
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                ) {
+                    row.forEach { DetailTile(it, Modifier.weight(1f).fillMaxHeight()) }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
     }
 }
 
+internal const val DETAIL_TILE_TAG = "detail_tile"
+
 @Composable
 private fun DetailTile(tile: Tile, modifier: Modifier) {
-    Card(modifier = modifier.semantics(mergeDescendants = true) { }) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Card(modifier = modifier.testTag(DETAIL_TILE_TAG).semantics(mergeDescendants = true) { }) {
+        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(tile.title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(tile.value, style = MaterialTheme.typography.titleLarge)
+                Text(tile.value, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f, fill = false))
                 if (tile.windFrom != null) {
                     Spacer(Modifier.width(8.dp))
                     WindArrow(tile.windFrom, 20.dp, MaterialTheme.colorScheme.primary)

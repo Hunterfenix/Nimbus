@@ -63,6 +63,7 @@
     <string name="outdoor_wind">Wind</string>
     <string name="outdoor_wind_now">Now</string>
     <string name="outdoor_gusts">gusts</string>
+    <string name="outdoor_legend_wind">wind</string>
     <string name="outdoor_gust_max12">Max gust, next 12 h</string>
     <string name="outdoor_wind_chart">Wind (solid) and gusts (dashed), next 24 h</string>
     <string name="outdoor_sun_rain">Sun and rain</string>
@@ -92,7 +93,9 @@
     <string name="solar_today">Today</string>
     <string name="solar_tomorrow">Tomorrow</string>
     <string name="solar_chart">Today\'s estimated power and solar radiation</string>
-    <string name="solar_chart_legend">Bars: power (kW, left). Dashed: GHI, solid: DNI (W/m², right).</string>
+    <string name="solar_legend_power">power (kW, left)</string>
+    <string name="solar_legend_ghi">GHI (W/m², right)</string>
+    <string name="solar_legend_dni">DNI (W/m², right)</string>
     <string name="solar_days">Last and next 7 days</string>
     <string name="solar_past_note">Grey: past days, estimated from the model\'s radiation (not your meter).</string>
     <string name="solar_settings">Your system</string>

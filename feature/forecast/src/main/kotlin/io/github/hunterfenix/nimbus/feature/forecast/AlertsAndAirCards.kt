@@ -46,6 +46,7 @@ import io.github.hunterfenix.nimbus.core.model.Pollen
 import io.github.hunterfenix.nimbus.core.model.WeatherAlert
 import io.github.hunterfenix.nimbus.core.ui.chart.AxisSpec
 import io.github.hunterfenix.nimbus.core.ui.chart.ChartLayer
+import io.github.hunterfenix.nimbus.core.ui.chart.chartPalette
 import io.github.hunterfenix.nimbus.core.ui.chart.TimeSeriesChart
 import io.github.hunterfenix.nimbus.core.ui.format.WeatherFormatter
 import java.time.Instant
@@ -227,7 +228,7 @@ internal fun AirQualityCard(air: AirQualityForecast, now: Instant, fmt: WeatherF
         if (chartHours.size > 2) {
             TimeSeriesChart(
                 chartHours.map { it.time }, air.zone,
-                layers = listOf(ChartLayer.Line(chartHours.map { it.europeanAqi }, MaterialTheme.colorScheme.primary)),
+                layers = listOf(ChartLayer.Line(chartHours.map { it.europeanAqi }, chartPalette().series1)),
                 left = AxisSpec(min = 0.0, minSpan = 40.0, format = { it.roundToInt().toString() }),
                 now = now, height = 120.dp,
                 hourLabel = { fmt.hourShort(it, air.zone) },
