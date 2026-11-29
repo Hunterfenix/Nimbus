@@ -144,7 +144,8 @@ Linux, macOS and Windows.
 
 On Windows, use `gradlew.bat` instead of `./gradlew`.
 
-The APKs are written to `app/build/outputs/apk/`. There is one per ABI plus a universal APK that
+Signed APKs for each version are published on the GitHub Releases page; see
+[Automated releases](docs/BUILDING.md#automated-releases). Local builds are written to `app/build/outputs/apk/`. There is one per ABI plus a universal APK that
 installs on any device.
 
 ## License
