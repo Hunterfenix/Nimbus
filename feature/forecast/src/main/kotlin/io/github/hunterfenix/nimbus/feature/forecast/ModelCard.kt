@@ -28,6 +28,7 @@ import io.github.hunterfenix.nimbus.core.ui.format.WeatherFormatter
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import io.github.hunterfenix.nimbus.core.ui.icons.InfoIcons
 
 /** Nome leggibile di un id di modello "logico". */
 @Composable
@@ -51,7 +52,7 @@ internal fun ModelCard(
     onChangeModel: () -> Unit,
     onCompare: () -> Unit,
 ) {
-    SectionCard(stringResource(R.string.model_card_title, modelLabel(modelId))) {
+    SectionCard(stringResource(R.string.model_card_title, modelLabel(modelId)), InfoIcons.Model) {
         if (modelId == WeatherModels.AUTO_ITALIA) {
             // Fin dove vale ICON-2I: inizio dell'ultima corsa (meta.json) + il suo orizzonte di 72 h.
             val run = runs.firstOrNull { it.model == WeatherModels.ICON_2I }

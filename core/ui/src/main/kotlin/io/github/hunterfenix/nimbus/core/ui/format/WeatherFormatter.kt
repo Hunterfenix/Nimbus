@@ -10,7 +10,9 @@ import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.chrono.IsoChronology
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeFormatterBuilder
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
@@ -29,52 +31,133 @@ class WeatherFormatter(
         minimumFractionDigits = 0
         maximumFractionDigits = 1
     }
+    // Per gli assi dei grafici: niente separatore delle migliaia ("1015", non "1.015").
+    private val axisFormat = NumberFormat.getNumberInstance(locale).apply {
+        minimumFractionDigits = 0
+        maximumFractionDigits = 1
+        isGroupingUsed = false
+    }
     private val timeFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
 
-    fun temperature(c: Double?): String =
-        c?.let { "${UnitConverter.temperature(it, units.temperature).roundToInt()}°" } ?: DASH
+    /**
+     * Ora "piena" compatta per le etichette orarie: "11 AM" nelle lingue a 12 ore (invece di
+     * "11:00 AM", che affianca male), "11:00" in quelle a 24 ore.
+     */
+    private val hourFormat: DateTimeFormatter = run {
+        val pattern = DateTimeFormatterBuilder.getLocalizedDateTimePattern(null, FormatStyle.SHORT, IsoChronology.INSTANCE, locale)
+        if (pattern.contains('a')) DateTimeFormatter.ofPattern(pattern.replace(":mm", "").replace(".mm", ""), locale) else timeFormat
+    }
 
-    fun temperatureWithUnit(c: Double?): String = c?.let {
-        val unit = if (units.temperature == TemperatureUnit.Celsius) "°C" else "°F"
-        "${UnitConverter.temperature(it, units.temperature).roundToInt()} $unit"
-    } ?: DASH
+    private val twoDecimals = NumberFormat.getNumberInstance(locale).apply {
+        minimumFractionDigits = 0
+        maximumFractionDigits = 2
+    }
+    private val signedOneDecimal = java.text.DecimalFormat("+0.0;−0.0", java.text.DecimalFormatSymbols.getInstance(locale))
+    private val signedTwoDecimals = java.text.DecimalFormat("+0.00;−0.00", java.text.DecimalFormatSymbols.getInstance(locale))
 
-    fun windSpeed(kmh: Double?): String = kmh?.let {
-        val v = UnitConverter.windSpeed(it, units.windSpeed)
-        val unit = when (units.windSpeed) {
+    // --- Conversione: dai dati (sempre metrici) all'unità scelta. I grafici disegnano i valori
+    //     già convertiti, così gli assi hanno tacche tonde nell'unità dell'utente.
+
+    fun toTemperature(c: Double?): Double? = c?.let { UnitConverter.temperature(it, units.temperature) }
+
+    /** Ampiezza (es. intervallo minimo di un asse): per i °F si scala senza aggiungere 32. */
+    fun toTemperatureDelta(c: Double): Double = UnitConverter.temperatureDelta(c, units.temperature)
+
+    fun toWindSpeed(kmh: Double?): Double? = kmh?.let { UnitConverter.windSpeed(it, units.windSpeed) }
+
+    fun toPressure(hPa: Double?): Double? = hPa?.let { UnitConverter.pressure(it, units.pressure) }
+
+    fun toPrecipitation(mm: Double?): Double? = mm?.let { UnitConverter.precipitation(it, units.precipitation) }
+
+    // --- Simboli delle unità
+
+    val temperatureUnit: String get() = if (units.temperature == TemperatureUnit.Celsius) "°C" else "°F"
+
+    val windSpeedUnit: String
+        get() = when (units.windSpeed) {
             WindSpeedUnit.KilometersPerHour -> "km/h"
             WindSpeedUnit.MetersPerSecond -> "m/s"
+            WindSpeedUnit.MilesPerHour -> "mph"
             WindSpeedUnit.Knots -> "kn"
         }
-        "${v.roundToInt()} $unit"
+
+    val pressureUnit: String
+        get() = when (units.pressure) {
+            PressureUnit.Hectopascal -> "hPa"
+            PressureUnit.MillimetersOfMercury -> "mmHg"
+            PressureUnit.InchesOfMercury -> "inHg"
+        }
+
+    val precipitationUnit: String get() = if (units.precipitation == PrecipitationUnit.Millimeters) "mm" else "in"
+
+    // --- Valori già nell'unità scelta (assi e riquadro dei grafici)
+
+    fun temperatureShown(v: Double): String = "${v.roundToInt()}°"
+
+    fun windSpeedShown(v: Double): String = "${v.roundToInt()} $windSpeedUnit"
+
+    fun precipitationShown(v: Double): String = when (units.precipitation) {
+        PrecipitationUnit.Millimeters -> "${oneDecimal.format(v)} mm"
+        PrecipitationUnit.Inches -> "${twoDecimals.format(v)} in"
+    }
+
+    /** inHg con due decimali (29,92): le variazioni utili sono di centesimi. */
+    fun pressureShown(v: Double): String = when (units.pressure) {
+        PressureUnit.InchesOfMercury -> "${twoDecimals.format(v)} inHg"
+        else -> "${v.roundToInt()} $pressureUnit"
+    }
+
+    // --- Valori metrici, convertiti e formattati
+
+    fun temperature(c: Double?): String = toTemperature(c)?.let(::temperatureShown) ?: DASH
+
+    /** Intervallo compatto "8–12°" (es. P10–P90 dell'ensemble), nell'unità scelta. */
+    fun temperatureRange(lowC: Double, highC: Double): String {
+        val lo = UnitConverter.temperature(minOf(lowC, highC), units.temperature).roundToInt()
+        val hi = UnitConverter.temperature(maxOf(lowC, highC), units.temperature).roundToInt()
+        return if (lo == hi) "$lo°" else "$lo–$hi°"
+    }
+
+    fun temperatureWithUnit(c: Double?): String = toTemperature(c)?.let { "${it.roundToInt()} $temperatureUnit" } ?: DASH
+
+    fun windSpeed(kmh: Double?): String = toWindSpeed(kmh)?.let(::windSpeedShown) ?: DASH
+
+    fun precipitation(mm: Double?): String = toPrecipitation(mm)?.let(::precipitationShown) ?: DASH
+
+    fun pressure(hPa: Double?): String = toPressure(hPa)?.let(::pressureShown) ?: DASH
+
+    /** Variazione di pressione con segno ("+0,6 hPa", "−0,02 inHg"). */
+    fun pressureChange(deltaHPa: Double?): String = deltaHPa?.let {
+        val v = UnitConverter.pressure(it, units.pressure) // lineare e passa per lo zero: vale anche per le differenze
+        val number = if (units.pressure == PressureUnit.InchesOfMercury) signedTwoDecimals.format(v) else signedOneDecimal.format(v)
+        "$number $pressureUnit"
     } ?: DASH
 
-    fun precipitation(mm: Double?): String = mm?.let {
-        val v = UnitConverter.precipitation(it, units.precipitation)
-        when (units.precipitation) {
-            PrecipitationUnit.Millimeters -> "${oneDecimal.format(v)} mm"
-            PrecipitationUnit.Inches -> "${NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2 }.format(v)} in"
-        }
-    } ?: DASH
+    /** Numero per gli assi: intero se tondo, altrimenti un decimale, col separatore della lingua. */
+    fun axisNumber(v: Double): String = axisFormat.format(v)
 
-    fun pressure(hPa: Double?): String = hPa?.let {
-        val v = UnitConverter.pressure(it, units.pressure)
-        when (units.pressure) {
-            PressureUnit.Hectopascal -> "${v.roundToInt()} hPa"
-            PressureUnit.MillimetersOfMercury -> "${v.roundToInt()} mmHg"
-        }
-    } ?: DASH
+    /** Etichette dell'asse della pressione: due decimali in inHg (29,95), altrimenti come [axisNumber]. */
+    fun pressureAxis(v: Double): String =
+        if (units.pressure == PressureUnit.InchesOfMercury) twoDecimals.apply { isGroupingUsed = false }.format(v) else axisNumber(v)
 
     fun percent(p: Double?): String = p?.let { "${it.roundToInt()}%" } ?: DASH
 
     fun uv(index: Double?): String = index?.let { oneDecimal.format(it) } ?: DASH
 
-    /** Visibilità: metri sotto 1 km, poi km senza decimali oltre 10 km. */
+    /**
+     * Visibilità: metri sotto 1 km, poi km senza decimali oltre 10 km. Con le unità
+     * anglosassoni (precipitazioni in pollici) in miglia.
+     */
     fun visibility(m: Double?): String = m?.let {
-        when {
-            it < 1000 -> "${(it / 10).roundToInt() * 10} m"
-            it < 10_000 -> "${oneDecimal.format(it / 1000)} km"
-            else -> "${(it / 1000).roundToInt()} km"
+        if (units.precipitation == PrecipitationUnit.Inches) {
+            val miles = it / 1609.344
+            if (miles < 10) "${oneDecimal.format(miles)} mi" else "${miles.roundToInt()} mi"
+        } else {
+            when {
+                it < 1000 -> "${(it / 10).roundToInt() * 10} m"
+                it < 10_000 -> "${oneDecimal.format(it / 1000)} km"
+                else -> "${(it / 1000).roundToInt()} km"
+            }
         }
     } ?: DASH
 
@@ -82,6 +165,9 @@ class WeatherFormatter(
     fun time(instant: Instant?, zone: ZoneId): String = instant?.let { timeFormat.format(it.atZone(zone)) } ?: DASH
 
     fun hour(instant: Instant, zone: ZoneId): String = timeFormat.format(instant.atZone(zone))
+
+    /** Ora piena per le etichette orarie ("11 AM" o "11:00", secondo la lingua). */
+    fun hourLabel(instant: Instant, zone: ZoneId): String = hourFormat.format(instant.atZone(zone))
 
     /** Ora a due cifre per gli assi dei grafici ("06", "18"). */
     fun hourShort(instant: Instant, zone: ZoneId): String = "%02d".format(instant.atZone(zone).hour)

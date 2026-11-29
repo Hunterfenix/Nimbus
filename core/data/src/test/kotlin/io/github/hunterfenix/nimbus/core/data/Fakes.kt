@@ -1,5 +1,8 @@
 package io.github.hunterfenix.nimbus.core.data
 
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.emptyPreferences
 import io.github.hunterfenix.nimbus.core.data.db.CacheMeta
 import io.github.hunterfenix.nimbus.core.data.db.ForecastCacheDao
 import io.github.hunterfenix.nimbus.core.data.db.ForecastCacheEntity
@@ -13,6 +16,8 @@ import java.time.ZoneOffset
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** DAO in memoria: stesso contratto delle interfacce Room, nessun SQLite. */
 class FakeLocationDao : LocationDao {
@@ -62,4 +67,18 @@ class MutableClock(var now: Instant) : Clock() {
     override fun withZone(zone: ZoneId?): Clock = this
     override fun instant(): Instant = now
     fun advance(d: Duration) { now += d }
+}
+
+/**
+ * DataStore in memoria: stesso contratto (aggiornamenti serializzati, Flow dei valori), nessun file.
+ * Il DataStore su file salva rinominando un file temporaneo sopra quello esistente, e sulla JVM
+ * di Windows `File.renameTo` non sovrascrive: dal secondo salvataggio in poi i test fallirebbero.
+ */
+class InMemoryPreferencesDataStore : DataStore<Preferences> {
+    private val state = MutableStateFlow(emptyPreferences())
+    private val mutex = Mutex()
+    override val data: Flow<Preferences> = state
+
+    override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences =
+        mutex.withLock { transform(state.value).toPreferences().also { state.value = it } }
 }

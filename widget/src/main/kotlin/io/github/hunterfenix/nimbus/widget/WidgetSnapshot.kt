@@ -15,6 +15,9 @@ import java.time.ZoneId
 import kotlinx.coroutines.flow.first
 import org.koin.core.context.GlobalContext
 import io.github.hunterfenix.nimbus.core.ui.R as UiR
+import io.github.hunterfenix.nimbus.core.ui.locale.AppLocales
+import io.github.hunterfenix.nimbus.core.data.settings.SettingsRepository
+import io.github.hunterfenix.nimbus.core.ui.units.RegionalUnits
 
 /**
  * Tutto ciò che un widget mostra, già formattato in stringhe.
@@ -52,8 +55,9 @@ internal object WidgetSnapshotLoader {
         val state = koin.get<ForecastRepository>().observe(location.id).first()
         val forecast = state.forecast ?: return WidgetContentState.NoData(name)
 
-        val locale = context.resources.configuration.locales[0]
-        val fmt = WeatherFormatter(UnitPreferences(), locale)
+        val locale = AppLocales.resolve(context.resources)
+        val units = RegionalUnits.resolve(koin.get<SettingsRepository>().unitSettings.first())
+        val fmt = WeatherFormatter(units, locale)
         val zone = forecast.zone
         val hour = ForecastSelectors.currentHour(forecast, now)
         val current = forecast.current?.takeIf { Duration.between(it.time, now) < CURRENT_MAX_AGE }

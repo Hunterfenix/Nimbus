@@ -31,7 +31,7 @@ enum class Capability {
     Alerts,
     Radar,
     Geocoding,
-    Observation, // misure reali, es. la tua stazione meteo (milestone 8)
+    Observation, // misure reali, es. una stazione meteo personale
 }
 
 /**

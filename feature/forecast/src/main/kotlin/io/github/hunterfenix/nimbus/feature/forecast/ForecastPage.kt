@@ -25,16 +25,18 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.hunterfenix.nimbus.core.data.settings.SettingsRepository
 import io.github.hunterfenix.nimbus.core.domain.forecast.ForecastSelectors
 import io.github.hunterfenix.nimbus.core.model.UnitPreferences
 import io.github.hunterfenix.nimbus.core.ui.format.WeatherFormatter
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
+import io.github.hunterfenix.nimbus.core.ui.locale.rememberAppLocale
+import io.github.hunterfenix.nimbus.core.ui.units.LocalUnitPreferences
 
 @Composable
 fun ForecastPage(
@@ -58,7 +60,6 @@ fun ForecastPage(
         onRefresh = { viewModel.refresh(force = true) },
         onChangeModel = viewModel::setModel,
         onCompare = { onCompare(locationId) },
-        onAlertNotifications = viewModel::setAlertNotifications,
         extraCard = extraCard,
     )
 }
@@ -69,13 +70,12 @@ fun ForecastPage(
 fun ForecastContent(
     ui: ForecastUiState,
     onRefresh: () -> Unit,
-    units: UnitPreferences = UnitPreferences(),
+    units: UnitPreferences = LocalUnitPreferences.current,
     onChangeModel: (String) -> Unit = {},
     onCompare: () -> Unit = {},
-    onAlertNotifications: (Boolean) -> Unit = {},
     extraCard: @Composable () -> Unit = {},
 ) {
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = rememberAppLocale()
     val fmt = remember(locale, units) { WeatherFormatter(units, locale) }
     val data = ui.data
     val forecast = data.forecast
@@ -97,7 +97,9 @@ fun ForecastContent(
             else -> {
                 // Ricalcolate solo quando cambiano i dati o il minuto, non a ogni frame
                 // dell'animazione di pull-to-refresh.
-                val sel = remember(forecast, ui.now, data.ensemble) { Selection.of(forecast, ui.now, data.ensemble) }
+                val sel = remember(forecast, ui.now, data.ensemble, ui.forecastDays) {
+                    Selection.of(forecast, ui.now, data.ensemble, ui.forecastDays)
+                }
                 val hours = sel.hours
                 val today = sel.today
                 val currentHour = sel.currentHour
@@ -118,22 +120,20 @@ fun ForecastContent(
                     }
                     // Allerte subito sotto l'intestazione: sono l'informazione più urgente.
                     ui.alerts?.takeIf { it.alerts.any { a -> a.isActiveOrUpcoming(ui.now) } }?.let { a ->
-                        item { AlertsCard(a, ui.alertNotifications, ui.now, forecast.zone, fmt, onAlertNotifications) }
+                        item { AlertsCard(a, ui.now, forecast.zone, fmt) }
                     }
                     item { CurrentHeader(forecast.current, currentHour, today, fmt) }
                     sel.nowcastSummary?.let { summary ->
                         item { NowcastCard(summary, nowcast, forecast.zone, fmt) }
                     }
-                    item { HourlyCard(hours, forecast.zone, fmt, sel.ensembleProbability) }
+                    // Ordine di lettura: prima ciò che si guarda di più (prossime ore, prossimi
+                    // giorni), poi gli approfondimenti (grafici, dettagli, aria).
+                    item { HourlyCard(hours, forecast.zone, fmt, sel.ensembleProbability, sel.ensembleTemperatureRange) }
+                    item { DailyCard(days, ui.now, forecast.zone, fmt, sel.ensembleDays) }
                     item { ChartsCard(hours, data.ensemble, forecast.zone, ui.now, fmt) }
                     item { DetailsGrid(forecast, currentHour, today, ui.now, fmt, camsUv(ui.air, ui.now)) }
-                    item { DailyCard(days, ui.now, forecast.zone, fmt, sel.ensembleDays) }
                     ui.air?.let { aq -> item { AirQualityCard(aq, ui.now, fmt) } }
                     item { extraCard() }
-                    // Senza allerte attive la scheda sta più in basso (serve per l'interruttore notifiche).
-                    ui.alerts?.takeIf { it.alerts.none { a -> a.isActiveOrUpcoming(ui.now) } }?.let { a ->
-                        item { AlertsCard(a, ui.alertNotifications, ui.now, forecast.zone, fmt, onAlertNotifications) }
-                    }
                     if (location != null) {
                         item {
                             ModelCard(
@@ -178,6 +178,8 @@ private class Selection(
     val nowcastSummary: ForecastSelectors.NowcastSummary?,
     val days: List<io.github.hunterfenix.nimbus.core.model.DailyPoint>,
     val ensembleProbability: Map<java.time.Instant, Double>,
+    /** P10–P90 della temperatura per ora, dove l'ensemble c'è. */
+    val ensembleTemperatureRange: Map<java.time.Instant, Pair<Double, Double>>,
     val ensembleDays: Map<java.time.LocalDate, io.github.hunterfenix.nimbus.core.model.EnsembleDay>,
 ) {
     companion object {
@@ -185,6 +187,7 @@ private class Selection(
             f: io.github.hunterfenix.nimbus.core.model.Forecast,
             now: java.time.Instant,
             ens: io.github.hunterfenix.nimbus.core.model.EnsembleSummary?,
+            forecastDays: Int = SettingsRepository.DEFAULT_FORECAST_DAYS,
         ): Selection {
             val nowcast = ForecastSelectors.nowcastSteps(f, now)
             return Selection(
@@ -193,8 +196,13 @@ private class Selection(
                 currentHour = ForecastSelectors.currentHour(f, now),
                 nowcast = nowcast,
                 nowcastSummary = ForecastSelectors.summarizeNowcast(nowcast),
-                days = ForecastSelectors.upcomingDays(f, now),
+                days = ForecastSelectors.upcomingDays(f, now).take(forecastDays),
                 ensembleProbability = ens?.hours?.mapNotNull { h -> h.precipitationProbability?.let { h.time to it } }?.toMap().orEmpty(),
+                ensembleTemperatureRange = ens?.hours?.mapNotNull { h ->
+                    val lo = h.temperatureP10
+                    val hi = h.temperatureP90
+                    if (lo != null && hi != null) h.time to (lo to hi) else null
+                }?.toMap().orEmpty(),
                 ensembleDays = ens?.days?.associateBy { it.date }.orEmpty(),
             )
         }

@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="action_locations">Località</string>
+    <string name="action_settings">Impostazioni</string>
     <string name="page_indicator">Località %1$d di %2$d</string>
     <string name="empty_title">Nessuna località</string>
     <string name="empty_body">Usa la tua posizione o aggiungi un luogo per nome.</string>
@@ -24,6 +25,8 @@
     <string name="nowcast_until">Precipitazioni in corso, fin verso le %1$s</string>
     <string name="nowcast_ongoing">Precipitazioni in corso per le prossime 2 ore</string>
     <string name="section_hourly">Prossime 48 ore</string>
+    <string name="hourly_range_note">Numeri piccoli: intervallo dell’80% dei membri dell’ensemble (P10–P90).</string>
+    <string name="hourly_range_description">probabilmente tra %1$s</string>
     <string name="now">Ora</string>
     <string name="today">Oggi</string>
     <string name="section_daily">Previsione a %1$d giorni</string>
@@ -74,7 +77,6 @@
     <string name="chart_humidity_desc">Grafico di temperatura, punto di rugiada e umidità relativa</string>
     <string name="legend_model">modello</string>
     <string name="legend_band">80% dei membri dell’ensemble</string>
-    <string name="legend_mm">mm/h</string>
     <string name="legend_probability">probabilità</string>
     <string name="legend_wind">vento</string>
     <string name="legend_gusts">raffiche</string>
@@ -84,6 +86,11 @@
     <string name="legend_temperature">temperatura</string>
     <string name="legend_dew_point">rugiada</string>
     <string name="legend_humidity">umidità</string>
+    <string name="tooltip_range">intervallo probabile</string>
+    <string name="tooltip_precipitation">precipitazioni</string>
+    <string name="tooltip_direction">direzione</string>
+    <string name="tooltip_pressure">pressione</string>
+    <string name="tooltip_aqi">AQI</string>
     <string name="reliability_high">affidabilità alta</string>
     <string name="reliability_medium">affidabilità media</string>
     <string name="reliability_low">affidabilità bassa</string>
@@ -99,7 +106,6 @@
     <string name="action_radar">Radar pioggia</string>
     <string name="alerts_title">Allerte meteo · %1$s</string>
     <string name="alerts_none">Nessuna allerta MeteoAlarm attiva per questa regione.</string>
-    <string name="alerts_notify">Avvisami delle nuove allerte</string>
     <string name="alerts_disclaimer">Fonte: MeteoAlarm (Servizio Meteorologico dell’Aeronautica Militare). Non sono le allerte ufficiali della Protezione Civile.</string>
     <string name="alert_level_green">Verde</string>
     <string name="alert_level_yellow">Livello giallo</string>

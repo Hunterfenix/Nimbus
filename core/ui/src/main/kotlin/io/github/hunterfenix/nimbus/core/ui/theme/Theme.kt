@@ -11,8 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
-/** Preferenza tema dell'utente (le impostazioni arrivano in una milestone successiva). */
-enum class ThemeMode { System, Light, Dark }
+/** Preferenza tema dell'utente (definita in core:model perché la salvano le impostazioni). */
+typealias ThemeMode = io.github.hunterfenix.nimbus.core.model.ThemeMode
 
 // Palette di fallback per Android < 12 o con i colori dinamici disattivati:
 // blu "cielo" come primario, toni scelti dal Material Theme Builder per contrasto AA.
@@ -35,9 +35,10 @@ private val DarkColors = darkColorScheme(
 )
 
 /**
- * Tema dell'app. Su Android 12+ (il tuo Pixel 8 Pro con GrapheneOS incluso) i colori
- * "dinamici" vengono estratti dallo sfondo del sistema: è una API di AOSP (Monet),
- * non dipende dai Google Play Services.
+ * Tema dell'app. Su Android 12+ i colori "dinamici" vengono estratti dallo sfondo del
+ * sistema: è una API di AOSP (Monet), non dipende dai Google Play Services, quindi funziona
+ * su qualunque telefono. Il risultato però varia con lo sfondo e con il produttore, per cui
+ * i dati dei grafici NON usano questi colori ma la palette fissa ChartPalette.
  */
 @Composable
 fun NimbusTheme(

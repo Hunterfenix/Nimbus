@@ -14,6 +14,7 @@ import io.github.hunterfenix.nimbus.feature.locations.LocationsScreen
 import io.github.hunterfenix.nimbus.feature.radar.RadarScreen
 import io.github.hunterfenix.nimbus.feature.activities.ActivitiesScreen
 import io.github.hunterfenix.nimbus.feature.activities.ActivitiesSummaryCard
+import io.github.hunterfenix.nimbus.feature.settings.SettingsScreen
 import kotlinx.serialization.Serializable
 
 /**
@@ -26,6 +27,9 @@ data class HomeRoute(val targetLocationId: Long? = null) : NavKey
 
 @Serializable
 data object LocationsRoute : NavKey
+
+@Serializable
+data object SettingsRoute : NavKey
 
 @Serializable
 data class CompareRoute(val locationId: Long) : NavKey
@@ -58,6 +62,7 @@ fun NimbusNavigation(openRadar: Boolean = false) {
                     onOpenLocations = { backStack.add(LocationsRoute) },
                     onOpenCompare = { id -> backStack.add(CompareRoute(id)) },
                     onOpenRadar = { id -> backStack.add(RadarRoute(id)) },
+                    onOpenSettings = { backStack.add(SettingsRoute) },
                     extraCard = { id, active ->
                         ActivitiesSummaryCard(id, active, onOpen = { tab -> backStack.add(ActivitiesRoute(id, tab)) })
                     },
@@ -73,12 +78,16 @@ fun NimbusNavigation(openRadar: Boolean = false) {
             entry<ActivitiesRoute> { key ->
                 ActivitiesScreen(locationId = key.locationId, initialTab = key.tab, onBack = { backStack.removeLastOrNull() })
             }
+            entry<SettingsRoute> {
+                SettingsScreen(appVersion = BuildConfig.VERSION_NAME, onBack = { backStack.removeLastOrNull() })
+            }
             entry<CompareRoute> { key ->
                 CompareScreen(locationId = key.locationId, onBack = { backStack.removeLastOrNull() })
             }
             entry<LocationsRoute> {
                 LocationsScreen(
                     onBack = { backStack.removeLastOrNull() },
+                    onOpenSettings = { backStack.add(SettingsRoute) },
                     onLocationSelected = { id ->
                         // Torna alla home puntando la località scelta (o appena aggiunta).
                         backStack.clear()

@@ -10,7 +10,7 @@ import kotlin.test.assertNotEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
-/** Risposte REALI di Open-Meteo (2026-11-29): verificano ciò che la milestone 3 aveva dedotto. */
+/** Risposte REALI di Open-Meteo (2026-11-29): verificano il formato multi-modello sui dati veri. */
 class RealForecastResponsesTest {
     private fun text(n: String) = javaClass.getResource("/$n")!!.readText()
     private val source = OpenMeteoForecastSource(HttpClientFactory.create("t"), OpenMeteoConfig())

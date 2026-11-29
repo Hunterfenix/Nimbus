@@ -27,6 +27,7 @@ import io.github.hunterfenix.nimbus.core.ui.location.displaySubtitle
 import io.github.hunterfenix.nimbus.core.ui.location.rememberLocationModeRequest
 import io.github.hunterfenix.nimbus.core.ui.R as UiR
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -64,6 +65,7 @@ import kotlin.math.roundToInt
 fun LocationsScreen(
     onBack: (() -> Unit)?,
     onLocationSelected: (Long) -> Unit,
+    onOpenSettings: () -> Unit = {},
     viewModel: LocationsViewModel = koinViewModel(),
 ) {
     val query by viewModel.query.collectAsStateWithLifecycle()
@@ -71,14 +73,7 @@ fun LocationsScreen(
     val saved by viewModel.saved.collectAsStateWithLifecycle()
     val mode by viewModel.locationMode.collectAsStateWithLifecycle()
     val status by viewModel.locationStatus.collectAsStateWithLifecycle()
-    val denied by viewModel.permissionDenied.collectAsStateWithLifecycle()
-    val requestMode = rememberLocationModeRequest(viewModel::onLocationModeChosen)
     var pendingDelete by remember { mutableStateOf<SavedLocation?>(null) }
-    val gadgetbridge by viewModel.gadgetbridge.collectAsStateWithLifecycle()
-    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
-        viewModel.checkGadgetbridge()
-        onPauseOrDispose { }
-    }
 
     Scaffold(
         topBar = {
@@ -117,18 +112,14 @@ fun LocationsScreen(
                 SearchResults(search) { place -> viewModel.add(place, onLocationSelected) }
             } else {
                 val device = saved?.firstOrNull { it.isDeviceLocation }
-                DeviceLocationCard(
+                DeviceLocationRow(
                     mode = mode,
                     status = status,
-                    denied = denied,
                     device = device,
-                    onSelect = requestMode,
-                    onOpen = { device?.let { onLocationSelected(it.id) } },
+                    onOpen = { device?.let { onLocationSelected(it.id) } ?: onOpenSettings() },
+                    onOpenSettings = onOpenSettings,
                 )
-                // Solo se Gadgetbridge è installato (o l'invio era già attivo): niente rumore per gli altri.
-                if (gadgetbridge.available || gadgetbridge.enabled) {
-                    GadgetbridgeCard(gadgetbridge, viewModel::setGadgetbridge, viewModel::sendGadgetbridgeNow)
-                }
+                HorizontalDivider()
                 SavedList(
                     saved = saved?.filterNot { it.isDeviceLocation },
                     onOpen = onLocationSelected,
@@ -218,86 +209,48 @@ private fun SavedList(
     }
 }
 
+/**
+ * "La mia posizione" in una riga: stato attuale e scorciatoia alle impostazioni, dove si
+ * sceglie la modalità. Toccando la riga si apre la previsione della posizione, se attiva.
+ */
 @Composable
-private fun DeviceLocationCard(
+private fun DeviceLocationRow(
     mode: LocationMode,
     status: DeviceLocationStatus,
-    denied: Boolean,
     device: SavedLocation?,
-    onSelect: (LocationMode) -> Unit,
     onOpen: () -> Unit,
+    onOpenSettings: () -> Unit,
 ) {
-    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.LocationOn, contentDescription = null)
-                Text(
-                    stringResource(UiR.string.location_mode_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.padding(start = 8.dp).weight(1f),
-                )
-                if (device != null) TextButton(onClick = onOpen) { Text(device.displaySubtitle(mode)) }
-            }
-            LocationModeSelector(mode, onSelect)
-            val statusRes = when {
-                denied -> UiR.string.location_status_no_permission
-                mode == LocationMode.Off -> null
-                status == DeviceLocationStatus.Locating -> UiR.string.location_status_locating
-                status == DeviceLocationStatus.NoPermission -> UiR.string.location_status_no_permission
-                status == DeviceLocationStatus.LocationDisabled -> UiR.string.location_status_disabled
-                status == DeviceLocationStatus.NotFound -> UiR.string.location_status_not_found
-                else -> null
-            }
-            if (statusRes != null) {
-                Text(stringResource(statusRes), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
-            }
-            if (denied || (mode != LocationMode.Off && status == DeviceLocationStatus.NoPermission)) OpenAppSettingsButton()
-            if (mode != LocationMode.Off) {
-                Text(
-                    stringResource(UiR.string.location_background_note),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
+    val modeLabel = stringResource(
+        when (mode) {
+            LocationMode.Off -> UiR.string.location_mode_off
+            LocationMode.Approximate -> UiR.string.location_mode_approximate
+            LocationMode.Precise -> UiR.string.location_mode_precise
+        },
+    )
+    val problem = when {
+        mode == LocationMode.Off -> null
+        status == DeviceLocationStatus.NoPermission -> UiR.string.location_status_no_permission
+        status == DeviceLocationStatus.LocationDisabled -> UiR.string.location_status_disabled
+        status == DeviceLocationStatus.NotFound -> UiR.string.location_status_not_found
+        else -> null
     }
-}
-
-@Composable
-private fun GadgetbridgeCard(ui: LocationsViewModel.GadgetbridgeUi, onToggle: (Boolean) -> Unit, onSend: () -> Unit) {
-    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
-        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.gadgetbridge_title), style = MaterialTheme.typography.titleMedium)
-                    Text(
-                        stringResource(
-                            when {
-                                !ui.available -> R.string.gadgetbridge_missing
-                                ui.enabled -> R.string.gadgetbridge_on
-                                else -> R.string.gadgetbridge_off
-                            },
-                        ),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                androidx.compose.material3.Switch(checked = ui.enabled, onCheckedChange = onToggle, enabled = ui.available || ui.enabled)
+    ListItem(
+        headlineContent = { Text(stringResource(UiR.string.location_mode_title)) },
+        supportingContent = {
+            Text(
+                problem?.let { stringResource(it) } ?: listOfNotNull(modeLabel, device?.displaySubtitle(mode)).joinToString(" · "),
+                color = if (problem != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        },
+        leadingContent = { Icon(Icons.Filled.LocationOn, contentDescription = null) },
+        trailingContent = {
+            IconButton(onClick = onOpenSettings) {
+                Icon(Icons.Filled.Settings, stringResource(R.string.action_location_settings))
             }
-            if (ui.enabled && ui.available) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    ui.lastSent?.let {
-                        Text(
-                            if (it > 0) pluralStringResource(R.plurals.gadgetbridge_sent, it, it) else stringResource(R.string.gadgetbridge_nothing),
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.weight(1f),
-                        )
-                    } ?: Box(Modifier.weight(1f))
-                    TextButton(onClick = onSend) { Text(stringResource(R.string.gadgetbridge_send_now)) }
-                }
-            }
-        }
-    }
+        },
+        modifier = Modifier.clickable(onClick = onOpen),
+    )
 }
 
 @Composable

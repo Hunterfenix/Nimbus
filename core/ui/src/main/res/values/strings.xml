@@ -63,4 +63,6 @@
     <string name="location_status_not_found">Location not available right now</string>
     <string name="location_open_settings">Open app settings</string>
     <string name="location_background_note">Updated when you open the app; widgets use the last known position. No background location access.</string>
+    <!-- Codice della lingua di questa traduzione: serve a sapere quale lingua è davvero mostrata (AppLocales.resolve). -->
+    <string name="app_language_tag">en</string>
 </resources>

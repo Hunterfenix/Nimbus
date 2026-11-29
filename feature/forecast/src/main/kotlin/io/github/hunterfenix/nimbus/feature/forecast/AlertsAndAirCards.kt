@@ -46,11 +46,13 @@ import io.github.hunterfenix.nimbus.core.model.Pollen
 import io.github.hunterfenix.nimbus.core.model.WeatherAlert
 import io.github.hunterfenix.nimbus.core.ui.chart.AxisSpec
 import io.github.hunterfenix.nimbus.core.ui.chart.ChartLayer
+import io.github.hunterfenix.nimbus.core.ui.chart.chartPalette
 import io.github.hunterfenix.nimbus.core.ui.chart.TimeSeriesChart
 import io.github.hunterfenix.nimbus.core.ui.format.WeatherFormatter
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.roundToInt
+import io.github.hunterfenix.nimbus.core.ui.icons.InfoIcons
 
 // ---------------------------------------------------------------------------------------
 // Allerte MeteoAlarm
@@ -70,35 +72,18 @@ private fun alertColor(level: AlertLevel) = when (level) {
 @Composable
 internal fun AlertsCard(
     result: AlertsResult?,
-    notificationsOn: Boolean,
     now: Instant,
     zone: ZoneId,
     fmt: WeatherFormatter,
-    onNotifications: (Boolean) -> Unit,
 ) {
     val region = result?.region ?: return // fuori Italia: MeteoAlarm IT non si applica
-    val context = LocalContext.current
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) onNotifications(true)
-    }
     val active = result.alerts.filter { it.isActiveOrUpcoming(now) }
 
-    SectionCard(stringResource(R.string.alerts_title, region.name)) {
+    SectionCard(stringResource(R.string.alerts_title, region.name), InfoIcons.Alerts) {
         if (active.isEmpty()) {
             Text(stringResource(R.string.alerts_none), style = MaterialTheme.typography.bodyMedium)
         } else {
             active.forEach { AlertRow(it, now, zone, fmt) }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.alerts_notify), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            Switch(
-                checked = notificationsOn,
-                onCheckedChange = { on ->
-                    val needsPermission = on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                    if (needsPermission) launcher.launch(Manifest.permission.POST_NOTIFICATIONS) else onNotifications(on)
-                },
-            )
         }
         Text(
             stringResource(R.string.alerts_disclaimer),
@@ -177,7 +162,7 @@ internal fun AirQualityCard(air: AirQualityForecast, now: Instant, fmt: WeatherF
     val aqi = current.europeanAqi
     val level = AirQualityScale.level(aqi, Pollutant.Aqi)
 
-    SectionCard(stringResource(R.string.air_title)) {
+    SectionCard(stringResource(R.string.air_title), InfoIcons.AirQuality) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(aqi?.roundToInt()?.toString() ?: WeatherFormatter.DASH, style = MaterialTheme.typography.displaySmall)
             if (level != null) {
@@ -225,9 +210,21 @@ internal fun AirQualityCard(air: AirQualityForecast, now: Instant, fmt: WeatherF
 
         val chartHours = hourly.drop(start).take(48)
         if (chartHours.size > 2) {
+            // Nel riquadro del tocco: "AQI: 38 (discreta)".
+            val levelLabels = AqiLevel.entries.associateWith { aqiLabel(it) }
             TimeSeriesChart(
                 chartHours.map { it.time }, air.zone,
-                layers = listOf(ChartLayer.Line(chartHours.map { it.europeanAqi }, MaterialTheme.colorScheme.primary)),
+                layers = listOf(
+                    ChartLayer.Line(
+                        chartHours.map { it.europeanAqi }, chartPalette().series1,
+                        name = stringResource(R.string.tooltip_aqi),
+                        format = { v ->
+                            val level = AirQualityScale.level(v, Pollutant.Aqi)
+                            v.roundToInt().toString() + (level?.let { " (" + levelLabels.getValue(it) + ")" } ?: "")
+                        },
+                    ),
+                ),
+                tooltipTime = { fmt.dayTime(it, air.zone) },
                 left = AxisSpec(min = 0.0, minSpan = 40.0, format = { it.roundToInt().toString() }),
                 now = now, height = 120.dp,
                 hourLabel = { fmt.hourShort(it, air.zone) },

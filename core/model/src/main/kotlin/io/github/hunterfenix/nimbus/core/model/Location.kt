@@ -11,7 +11,7 @@ data class SavedLocation(
     val elevation: Double?,
     /** ID IANA (es. "Europe/Rome"): gli orari si mostrano nel fuso della località, non del telefono. */
     val timezone: String?,
-    /** Modello meteo per questa località ("best_match" finché la milestone 3 non aggiunge la scelta). */
+    /** Modello meteo scelto per questa località (id dell'API Open-Meteo, es. "best_match"). */
     val modelId: String,
     val sortOrder: Int,
     /** true = "La mia posizione" (dal GPS/rete del telefono), sempre in cima alla lista. */

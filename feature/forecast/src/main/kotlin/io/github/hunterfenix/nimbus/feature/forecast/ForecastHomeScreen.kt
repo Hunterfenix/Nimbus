@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.layout.Spacer
@@ -35,6 +36,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -66,6 +68,7 @@ fun ForecastHomeScreen(
     onOpenLocations: () -> Unit,
     onOpenCompare: (Long) -> Unit = {},
     onOpenRadar: (Long?) -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     /** Scheda extra per pagina (i profili attività, da un altro modulo feature). */
     extraCard: @Composable (locationId: Long, isActive: Boolean) -> Unit = { _, _ -> },
     viewModel: HomeViewModel = koinViewModel(),
@@ -96,7 +99,7 @@ fun ForecastHomeScreen(
             onUseLocation = { requestMode(LocationMode.Approximate) },
             onSearch = onOpenLocations,
         )
-        else -> LocationsPager(list, targetLocationId, status, mode ?: LocationMode.Off, onOpenLocations, onOpenCompare, onOpenRadar, extraCard)
+        else -> LocationsPager(list, targetLocationId, status, mode ?: LocationMode.Off, onOpenLocations, onOpenCompare, onOpenRadar, onOpenSettings, extraCard)
     }
 }
 
@@ -119,6 +122,7 @@ private fun LocationsPager(
     onOpenLocations: () -> Unit,
     onOpenCompare: (Long) -> Unit,
     onOpenRadar: (Long?) -> Unit,
+    onOpenSettings: () -> Unit,
     extraCard: @Composable (Long, Boolean) -> Unit,
 ) {
     val pager = rememberPagerState { list.size }
@@ -156,6 +160,9 @@ private fun LocationsPager(
                     }
                     IconButton(onClick = onOpenLocations) {
                         Icon(Icons.AutoMirrored.Filled.List, stringResource(R.string.action_locations))
+                    }
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(Icons.Filled.Settings, stringResource(R.string.action_settings))
                     }
                 },
             )
@@ -202,47 +209,54 @@ private fun PageDots(count: Int, current: Int) {
     }
 }
 
+/**
+ * Primo avvio, nessuna località. Dentro una Surface come le altre schermate (che usano lo
+ * Scaffold): senza, il testo prenderebbe il colore di default di Compose, il nero, anche sul
+ * fondo scuro del tema scuro.
+ */
 @Composable
-private fun EmptyHome(
+internal fun EmptyHome(
     locating: Boolean,
     message: String?,
     showSettings: Boolean,
     onUseLocation: () -> Unit,
     onSearch: () -> Unit,
 ) {
-    Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Text(stringResource(R.string.empty_title), style = MaterialTheme.typography.headlineSmall)
-            Text(
-                stringResource(R.string.empty_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
-            if (locating) {
-                CircularProgressIndicator()
-            } else {
-                Button(onClick = onUseLocation, modifier = Modifier.fillMaxWidth()) {
-                    Icon(Icons.Filled.LocationOn, contentDescription = null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(UiR.string.use_my_location))
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                Text(stringResource(R.string.empty_title), style = MaterialTheme.typography.headlineSmall, color = MaterialTheme.colorScheme.onBackground)
+                Text(
+                    stringResource(R.string.empty_body),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
+                if (locating) {
+                    CircularProgressIndicator()
+                } else {
+                    Button(onClick = onUseLocation, modifier = Modifier.fillMaxWidth()) {
+                        Icon(Icons.Filled.LocationOn, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(UiR.string.use_my_location))
+                    }
                 }
+                OutlinedButton(onClick = onSearch, modifier = Modifier.fillMaxWidth()) {
+                    Icon(Icons.Filled.Search, contentDescription = null)
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.empty_action))
+                }
+                if (message != null) {
+                    Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
+                }
+                if (showSettings) OpenAppSettingsButton()
+                Text(
+                    stringResource(UiR.string.location_mode_approximate_desc),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                )
             }
-            OutlinedButton(onClick = onSearch, modifier = Modifier.fillMaxWidth()) {
-                Icon(Icons.Filled.Search, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(R.string.empty_action))
-            }
-            if (message != null) {
-                Text(message, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.error, textAlign = TextAlign.Center)
-            }
-            if (showSettings) OpenAppSettingsButton()
-            Text(
-                stringResource(UiR.string.location_mode_approximate_desc),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-            )
         }
     }
 }

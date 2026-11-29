@@ -3,9 +3,13 @@ package io.github.hunterfenix.nimbus.feature.forecast
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -31,6 +35,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -61,6 +66,9 @@ import java.util.Locale
 import kotlin.math.max
 import kotlin.math.roundToInt
 import io.github.hunterfenix.nimbus.core.ui.R as UiR
+import androidx.compose.ui.graphics.vector.ImageVector
+import io.github.hunterfenix.nimbus.core.ui.icons.InfoIcons
+import androidx.compose.material3.Icon
 
 // Colori "semantici" fissi: la pioggia è blu e le temperature vanno dal freddo al caldo
 // indipendentemente dal tema dinamico (il significato non deve cambiare con lo sfondo).
@@ -156,7 +164,7 @@ internal fun NowcastCard(summary: NowcastSummary, steps: List<NowcastStep>, zone
         is NowcastSummary.RainingNow -> summary.stopsAt?.let { stringResource(R.string.nowcast_until, fmt.time(it, zone)) }
             ?: stringResource(R.string.nowcast_ongoing)
     }
-    SectionCard(stringResource(R.string.section_nowcast)) {
+    SectionCard(stringResource(R.string.section_nowcast), InfoIcons.Nowcast) {
         Text(text, style = MaterialTheme.typography.bodyLarge)
         if (summary !is NowcastSummary.Dry) {
             val maxMm = max(1.0, steps.maxOf { it.precipitation ?: 0.0 })
@@ -192,29 +200,50 @@ internal fun NowcastCard(summary: NowcastSummary, steps: List<NowcastStep>, zone
 // ---------------------------------------------------------------------------------------
 
 @Composable
-internal fun HourlyCard(hours: List<HourlyPoint>, zone: ZoneId, fmt: WeatherFormatter, ensembleProbability: Map<Instant, Double> = emptyMap()) {
+internal fun HourlyCard(
+    hours: List<HourlyPoint>,
+    zone: ZoneId,
+    fmt: WeatherFormatter,
+    ensembleProbability: Map<Instant, Double> = emptyMap(),
+    /** P10–P90 della temperatura: mostrato sotto la temperatura, se l'ensemble c'è. */
+    ensembleRange: Map<Instant, Pair<Double, Double>> = emptyMap(),
+) {
     if (hours.isEmpty()) return
-    SectionCard(stringResource(R.string.section_hourly)) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    val showRange = hours.any { it.time in ensembleRange }
+    SectionCard(stringResource(R.string.section_hourly), InfoIcons.Hourly) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(hours, key = { it.time.epochSecond }) { h ->
                 val local = h.time.atZone(zone)
                 val label = when {
                     h == hours.first() -> stringResource(R.string.now)
                     local.hour == 0 -> fmt.weekdayShort(local.toLocalDate())
-                    else -> fmt.hour(h.time, zone)
+                    else -> fmt.hourLabel(h.time, zone)
                 }
                 // Probabilità contata sui membri dell'ensemble quando c'è (più informativa di quella del modello).
-                HourItem(label, h, fmt, ensembleProbability[h.time] ?: h.precipitationProbability)
+                HourItem(
+                    label, h, fmt, ensembleProbability[h.time] ?: h.precipitationProbability,
+                    range = ensembleRange[h.time]?.let { (lo, hi) -> fmt.temperatureRange(lo, hi) },
+                    showRange = showRange,
+                )
             }
+        }
+        if (showRange) {
+            Text(
+                stringResource(R.string.hourly_range_note),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
 
 @Composable
-private fun HourItem(label: String, h: HourlyPoint, fmt: WeatherFormatter, pop: Double?) {
+private fun HourItem(label: String, h: HourlyPoint, fmt: WeatherFormatter, pop: Double?, range: String?, showRange: Boolean) {
     val condition = stringResource(h.weatherCode.labelRes())
+    val rangeDescription = range?.let { stringResource(R.string.hourly_range_description, it) }
     val description = buildString {
         append(label).append(", ").append(condition).append(", ").append(fmt.temperatureWithUnit(h.temperature))
+        if (rangeDescription != null) append(", ").append(rangeDescription)
         if (pop != null && pop >= 10) append(", ").append(fmt.percent(pop))
     }
     Column(
@@ -228,6 +257,11 @@ private fun HourItem(label: String, h: HourlyPoint, fmt: WeatherFormatter, pop: 
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         WeatherIcon(h.weatherCode, h.isDay, size = 28.dp, decorative = true)
         Text(fmt.temperature(h.temperature), style = MaterialTheme.typography.titleMedium)
+        // P10–P90 dell'ensemble: 8 membri su 10 stanno in questo intervallo. Riga vuota dove
+        // manca (oltre l'orizzonte dell'ensemble), così le colonne restano allineate.
+        if (showRange) {
+            Text(range ?: " ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         // Probabilità mostrata solo se significativa: sotto il 10% è rumore visivo.
         Text(
             if (pop != null && pop >= 10) fmt.percent(pop) else " ",
@@ -241,7 +275,7 @@ private fun HourItem(label: String, h: HourlyPoint, fmt: WeatherFormatter, pop: 
 // Dettagli
 // ---------------------------------------------------------------------------------------
 
-private data class Tile(val title: String, val value: String, val detail: String?, val windFrom: Double? = null)
+private data class Tile(val icon: ImageVector, val title: String, val value: String, val detail: String?, val windFrom: Double? = null)
 
 @Composable
 internal fun DetailsGrid(
@@ -259,6 +293,7 @@ internal fun DetailsGrid(
 
     val tiles = listOf(
         Tile(
+            InfoIcons.Wind,
             stringResource(R.string.tile_wind),
             fmt.windSpeed(current?.windSpeed ?: hour?.windSpeed),
             listOfNotNull(
@@ -268,11 +303,13 @@ internal fun DetailsGrid(
             windFrom = windDir,
         ),
         Tile(
+            InfoIcons.Humidity,
             stringResource(R.string.tile_humidity),
             fmt.percent(current?.relativeHumidity ?: hour?.relativeHumidity),
             stringResource(R.string.dew_point, fmt.temperature(hour?.dewPoint)),
         ),
         Tile(
+            InfoIcons.Pressure,
             stringResource(R.string.tile_pressure),
             fmt.pressure(current?.pressureMsl ?: hour?.pressureMsl),
             tendency?.let {
@@ -281,10 +318,11 @@ internal fun DetailsGrid(
                     ForecastSelectors.PressureTrend.Falling -> stringResource(R.string.pressure_falling)
                     ForecastSelectors.PressureTrend.Steady -> stringResource(R.string.pressure_steady)
                 }
-                "$trend (${String.format(Locale.ROOT, "%+.1f", it.deltaHPa)} hPa/3h)"
+                "$trend (${fmt.pressureChange(it.deltaHPa)}/3h)"
             },
         ),
         Tile(
+            InfoIcons.Clouds,
             stringResource(R.string.tile_clouds),
             fmt.percent(current?.cloudCover ?: hour?.cloudCover),
             stringResource(
@@ -298,6 +336,7 @@ internal fun DetailsGrid(
             val uvNow = hour?.uvIndex ?: camsUv.first
             val uvMax = today?.uvIndexMax ?: camsUv.second
             Tile(
+                InfoIcons.Uv,
                 stringResource(R.string.tile_uv),
                 fmt.uv(uvNow),
                 listOfNotNull(
@@ -306,36 +345,58 @@ internal fun DetailsGrid(
                 ).joinToString(" · ").ifEmpty { null },
             )
         },
-        Tile(stringResource(R.string.tile_visibility), fmt.visibility(hour?.visibility), null),
+        Tile(InfoIcons.Visibility, stringResource(R.string.tile_visibility), fmt.visibility(hour?.visibility), null),
         Tile(
+            InfoIcons.Sun,
             stringResource(R.string.tile_sun),
             "${fmt.time(today?.sunrise, forecast.zone)} – ${fmt.time(today?.sunset, forecast.zone)}",
             today?.daylightDurationSeconds?.let { stringResource(R.string.daylight, fmt.durationHoursMinutes(it)) },
         ),
         Tile(
+            InfoIcons.Precipitation,
             stringResource(R.string.tile_precip_today),
             fmt.precipitation(today?.precipitationSum),
             today?.precipitationProbabilityMax?.let { stringResource(R.string.precip_prob_max, fmt.percent(it)) },
         ),
     )
 
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        tiles.chunked(2).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                row.forEach { DetailTile(it, Modifier.weight(1f)) }
-                if (row.size == 1) Spacer(Modifier.weight(1f))
+    // Due colonne sui telefoni, di più su schermi larghi (tablet, pieghevoli aperti, orizzontale).
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val columns = when {
+            maxWidth >= 840.dp -> 4
+            maxWidth >= 560.dp -> 3
+            else -> 2
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            tiles.chunked(columns).forEach { row ->
+                // IntrinsicSize.Min + fillMaxHeight: le schede di una riga sono alte quanto la più
+                // alta. Senza, ognuna prende l'altezza del proprio testo (es. "Vento" va su due
+                // righe e "Umidità" no) e la griglia risulta disallineata.
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                ) {
+                    row.forEach { DetailTile(it, Modifier.weight(1f).fillMaxHeight()) }
+                    repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
+                }
             }
         }
     }
 }
 
+internal const val DETAIL_TILE_TAG = "detail_tile"
+
 @Composable
 private fun DetailTile(tile: Tile, modifier: Modifier) {
-    Card(modifier = modifier.semantics(mergeDescendants = true) { }) {
-        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(tile.title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    Card(modifier = modifier.testTag(DETAIL_TILE_TAG).semantics(mergeDescendants = true) { }) {
+        Column(Modifier.fillMaxSize().padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(tile.value, style = MaterialTheme.typography.titleLarge)
+                Icon(tile.icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(tile.title, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(tile.value, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f, fill = false))
                 if (tile.windFrom != null) {
                     Spacer(Modifier.width(8.dp))
                     WindArrow(tile.windFrom, 20.dp, MaterialTheme.colorScheme.primary)
@@ -386,7 +447,7 @@ internal fun DailyCard(
     val hi = days.mapNotNull { it.temperatureMax }.maxOrNull() ?: return
     val todayDate = now.atZone(zone).toLocalDate()
 
-    SectionCard(stringResource(R.string.section_daily, days.size)) {
+    SectionCard(stringResource(R.string.section_daily, days.size), InfoIcons.Daily) {
         days.forEachIndexed { index, d ->
             if (index > 0) HorizontalDivider()
             DayRow(d, if (d.date == todayDate) stringResource(R.string.today) else fmt.weekdayShort(d.date), lo, hi, fmt, ensembleDays[d.date])
@@ -496,13 +557,20 @@ private val ReliableGreen = Color(0xFF2E9E5B)
 // ---------------------------------------------------------------------------------------
 
 @Composable
-internal fun SectionCard(title: String, content: @Composable () -> Unit) {
+internal fun SectionCard(title: String, icon: ImageVector? = null, content: @Composable () -> Unit) {
     Card(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            // Icona decorativa: il titolo dice già di cosa si tratta (TalkBack legge solo quello).
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) { heading() }) {
+                if (icon != null) {
+                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(title, style = MaterialTheme.typography.titleMedium)
+            }
             content()
         }
     }

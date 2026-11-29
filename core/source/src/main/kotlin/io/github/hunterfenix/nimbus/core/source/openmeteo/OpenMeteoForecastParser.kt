@@ -31,7 +31,7 @@ import kotlinx.serialization.json.longOrNull
  * Il formato è "a colonne": `"hourly": {"time": [...], "temperature_2m": [...], ...}`.
  * Lo leggiamo come mappa nome → array invece che con una classe con un campo per variabile:
  *  - una variabile assente diventa una colonna di null (il modello non la fornisce);
- *  - con più modelli (milestone 3) Open-Meteo aggiunge un suffisso al nome della colonna
+ *  - con più modelli in una richiesta Open-Meteo aggiunge un suffisso al nome della colonna
  *    (es. `temperature_2m_ecmwf_ifs025`): basta passare [suffix].
  */
 object OpenMeteoForecastParser {

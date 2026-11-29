@@ -41,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -55,11 +54,14 @@ import io.github.hunterfenix.nimbus.core.domain.activities.GardenProfile
 import io.github.hunterfenix.nimbus.core.domain.activities.OutdoorProfile
 import io.github.hunterfenix.nimbus.core.domain.activities.SolarProfile
 import io.github.hunterfenix.nimbus.core.model.PvSystem
-import io.github.hunterfenix.nimbus.core.model.UnitPreferences
 import io.github.hunterfenix.nimbus.core.source.SourceError
 import io.github.hunterfenix.nimbus.core.ui.chart.Axis
 import io.github.hunterfenix.nimbus.core.ui.chart.AxisSpec
 import io.github.hunterfenix.nimbus.core.ui.chart.ChartLayer
+import io.github.hunterfenix.nimbus.core.ui.chart.ChartLegend
+import io.github.hunterfenix.nimbus.core.ui.chart.LegendItem
+import io.github.hunterfenix.nimbus.core.ui.chart.LegendMark
+import io.github.hunterfenix.nimbus.core.ui.chart.chartPalette
 import io.github.hunterfenix.nimbus.core.ui.chart.TimeSeriesChart
 import io.github.hunterfenix.nimbus.core.ui.format.WeatherFormatter
 import io.github.hunterfenix.nimbus.core.ui.location.displayName
@@ -70,6 +72,11 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
+import io.github.hunterfenix.nimbus.core.ui.units.rememberWeatherFormatter
+import androidx.compose.ui.graphics.vector.ImageVector
+import io.github.hunterfenix.nimbus.core.ui.icons.InfoIcons
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Spacer
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -119,8 +126,7 @@ internal fun tabLabel(t: ActivityTab) = when (t) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActivitiesContent(ui: ActivitiesUiState, tab: ActivityTab, onRefresh: () -> Unit, onPv: (PvSystem) -> Unit, modifier: Modifier = Modifier) {
-    val locale = LocalConfiguration.current.locales[0]
-    val fmt = remember(locale) { WeatherFormatter(UnitPreferences(), locale) }
+    val fmt = rememberWeatherFormatter()
     val repo = ui.repo
     val data = repo?.data
     val reports = ui.reports
@@ -169,10 +175,16 @@ internal fun errorText(e: SourceError) = when (e) {
 }
 
 @Composable
-internal fun Section(title: String, content: @Composable () -> Unit) {
+internal fun Section(title: String, icon: ImageVector? = null, content: @Composable () -> Unit) {
     Card(colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer), modifier = Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.semantics { heading() })
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) { heading() }) {
+                if (icon != null) {
+                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(title, style = MaterialTheme.typography.titleMedium)
+            }
             content()
         }
     }
@@ -321,15 +333,21 @@ private fun LazyListScope.outdoorItems(r: OutdoorProfile.Report, zone: ZoneId, n
         Section(stringResource(R.string.outdoor_pressure)) {
             Text(fmt.pressure(r.pressureNow), style = MaterialTheme.typography.headlineMedium)
             Text(stringResource(tendencyLabel(r.tendencyPast)), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            KeyValue(stringResource(R.string.outdoor_past3), signed(r.change3hPast, "hPa"))
-            KeyValue(stringResource(R.string.outdoor_past6), signed(r.change6hPast, "hPa"))
-            KeyValue(stringResource(R.string.outdoor_next6), signed(r.change6hNext, "hPa") + " · " + stringResource(tendencyLabel(r.tendencyNext)))
+            KeyValue(stringResource(R.string.outdoor_past3), fmt.pressureChange(r.change3hPast))
+            KeyValue(stringResource(R.string.outdoor_past6), fmt.pressureChange(r.change6hPast))
+            KeyValue(stringResource(R.string.outdoor_next6), fmt.pressureChange(r.change6hNext) + " · " + stringResource(tendencyLabel(r.tendencyNext)))
             val w = r.window
             if (w.size > 2) {
                 TimeSeriesChart(
                     w.map { it.time }, zone,
-                    listOf(ChartLayer.Line(w.map { it.pressureMsl }, MaterialTheme.colorScheme.primary)),
-                    left = AxisSpec(minSpan = 8.0, format = { it.roundToInt().toString() }),
+                    listOf(
+                        ChartLayer.Line(
+                            w.map { fmt.toPressure(it.pressureMsl) }, chartPalette().series1,
+                            name = stringResource(R.string.chart_value_pressure), format = fmt::pressureShown,
+                        ),
+                    ),
+                    tooltipTime = { fmt.dayTime(it, zone) },
+                    left = AxisSpec(minSpan = fmt.toPressure(8.0)!!, format = fmt::pressureAxis),
                     now = now, height = 150.dp,
                     hourLabel = { fmt.hourShort(it, zone) }, dayLabel = { fmt.weekdayShort(it.atZone(zone).toLocalDate()) },
                     contentDescription = stringResource(R.string.outdoor_pressure_chart),
@@ -344,17 +362,29 @@ private fun LazyListScope.outdoorItems(r: OutdoorProfile.Report, zone: ZoneId, n
             KeyValue(stringResource(R.string.outdoor_gust_max12), fmt.windSpeed(r.maxGustNext12h), if ((r.maxGustNext12h ?: 0.0) >= 50) BAD else MaterialTheme.colorScheme.onSurface)
             val next = r.window.filter { it.time >= now }.take(24)
             if (next.size > 2) {
+                val palette = chartPalette()
                 TimeSeriesChart(
                     next.map { it.time }, zone,
                     listOf(
-                        ChartLayer.Line(next.map { it.windGusts }, MaterialTheme.colorScheme.tertiary, dashed = true),
-                        ChartLayer.Line(next.map { it.windSpeed }, MaterialTheme.colorScheme.primary),
+                        ChartLayer.Line(
+                            next.map { fmt.toWindSpeed(it.windSpeed) }, palette.series1,
+                            name = stringResource(R.string.outdoor_legend_wind), format = fmt::windSpeedShown,
+                        ),
+                        ChartLayer.Line(
+                            next.map { fmt.toWindSpeed(it.windGusts) }, palette.series2, dashed = true,
+                            name = stringResource(R.string.outdoor_gusts), format = fmt::windSpeedShown,
+                        ),
                         ChartLayer.Arrows(next.map { it.windDirection }, MaterialTheme.colorScheme.onSurfaceVariant),
                     ),
-                    left = AxisSpec(min = 0.0, minSpan = 20.0, format = { it.roundToInt().toString() }),
+                    left = AxisSpec(min = 0.0, minSpan = fmt.toWindSpeed(20.0)!!, format = { it.roundToInt().toString() }),
                     height = 150.dp,
                     hourLabel = { fmt.hourShort(it, zone) }, dayLabel = { fmt.weekdayShort(it.atZone(zone).toLocalDate()) },
+                    tooltipTime = { fmt.dayTime(it, zone) },
                     contentDescription = stringResource(R.string.outdoor_wind_chart),
+                )
+                ChartLegend(
+                    LegendItem(palette.series1, stringResource(R.string.outdoor_legend_wind)),
+                    LegendItem(palette.series2, stringResource(R.string.outdoor_gusts), LegendMark.Dashed),
                 )
             }
         }
@@ -463,20 +493,34 @@ private fun LazyListScope.solarItems(
             }
             val todayHours = hours.filter { it.time.minusSeconds(1).atZone(zone).toLocalDate() == today }
             if (todayHours.size > 2) {
+                val palette = chartPalette()
                 TimeSeriesChart(
                     todayHours.map { it.time }, zone,
                     listOf(
-                        ChartLayer.Line(todayHours.map { it.ghi }, MaterialTheme.colorScheme.tertiary, dashed = true, axis = Axis.Right),
-                        ChartLayer.Line(todayHours.map { it.dni }, WARN, width = 1.5.dp, axis = Axis.Right),
-                        ChartLayer.Bars(todayHours.map { h -> h.gti?.let { SolarProfile.power(it, h.temperature, pv) } }, MaterialTheme.colorScheme.primary),
+                        ChartLayer.Bars(
+                            todayHours.map { h -> h.gti?.let { SolarProfile.power(it, h.temperature, pv) } }, palette.series1.copy(alpha = 0.75f),
+                            name = stringResource(R.string.chart_value_power), format = { String.format(Locale.ROOT, "%.2f kW", it) },
+                        ),
+                        ChartLayer.Line(
+                            todayHours.map { it.ghi }, palette.series2, dashed = true, axis = Axis.Right,
+                            name = "GHI", format = { it.roundToInt().toString() + " W/m²" },
+                        ),
+                        ChartLayer.Line(
+                            todayHours.map { it.dni }, palette.series3, axis = Axis.Right,
+                            name = "DNI", format = { it.roundToInt().toString() + " W/m²" },
+                        ),
                     ),
                     left = AxisSpec(min = 0.0, minSpan = pv.peakKw / 2, format = { String.format(Locale.ROOT, "%.1f", it) }),
                     right = AxisSpec(min = 0.0, minSpan = 400.0, format = { it.roundToInt().toString() }),
                     now = now, height = 170.dp,
-                    hourLabel = { fmt.hourShort(it, zone) }, dayLabel = { "" },
+                    hourLabel = { fmt.hourShort(it, zone) }, dayLabel = { "" }, tooltipTime = { fmt.hour(it, zone) },
                     contentDescription = stringResource(R.string.solar_chart),
                 )
-                Text(stringResource(R.string.solar_chart_legend), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                ChartLegend(
+                    LegendItem(palette.series1, stringResource(R.string.solar_legend_power), LegendMark.Block),
+                    LegendItem(palette.series2, stringResource(R.string.solar_legend_ghi), LegendMark.Dashed),
+                    LegendItem(palette.series3, stringResource(R.string.solar_legend_dni)),
+                )
             }
         }
     }

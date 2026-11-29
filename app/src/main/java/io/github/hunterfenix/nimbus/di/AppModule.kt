@@ -53,11 +53,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
+import io.github.hunterfenix.nimbus.feature.settings.settingsFeatureModule
+import io.github.hunterfenix.nimbus.core.ui.locale.AppLocales
 
 /** Rete e fonti dati: un solo HttpClient condiviso da tutte le fonti. */
 val networkModule = module {
     single { HttpClientFactory.create(BuildConfig.VERSION_NAME) }
-    // Base URL configurabile: le impostazioni (milestone 8) sostituiranno queste lambda.
+    // Base URL configurabili: OpenMeteoConfig accetta lambda, così un'istanza diversa
+    // si collega senza ricreare il client.
     single { OpenMeteoConfig() }
     single<ForecastSource> { OpenMeteoForecastSource(get(), get()) }
     single<GeocodingSource> { OpenMeteoGeocodingSource(get(), get()) }
@@ -87,7 +90,7 @@ val networkModule = module {
     single { OpenMeteoActivitySource(get(), get()) }
 }
 
-/** Persistenza e repository: singleton, così app e (in futuro) widget condividono cache e lock. */
+/** Persistenza e repository: singleton, così app e widget condividono cache e lock. */
 val dataModule = module {
     single { NimbusDatabase.create(androidContext()) }
     single { get<NimbusDatabase>().locationDao() }
@@ -118,7 +121,8 @@ val dataModule = module {
     single { AirQualityRepository(get(), get()) }
     single { ActivityRepository(get(), get(), get()) }
     // Confini regionali caricati solo al primo uso (lazy): ~130 KB di JSON, non all'avvio.
-    single { AlertRepository(get(), { RegionData.load(androidContext()) }, get()) }
+    // Lingua delle allerte = lingua mostrata dall'app (MeteoAlarm Italia fornisce it ed en).
+    single { AlertRepository(get(), { RegionData.load(androidContext()) }, get(), language = { AppLocales.resolve(androidContext().resources).language }) }
     single<BackgroundScheduler> { WorkBackgroundScheduler(androidContext()) }
     single { GadgetbridgeSync(androidContext(), get(), get(), get(), get(), get(), get()) }
     single<WeatherExporter> { get<GadgetbridgeSync>() }
@@ -133,5 +137,5 @@ val dataModule = module {
 val appModule = module {
     // Un Clock iniettato rende testabili TTL di cache e "aggiornato alle" (nei test: Clock.fixed).
     single<Clock> { Clock.systemDefaultZone() }
-    includes(networkModule, dataModule, forecastFeatureModule, locationsFeatureModule, radarFeatureModule, activitiesFeatureModule)
+    includes(networkModule, dataModule, forecastFeatureModule, locationsFeatureModule, radarFeatureModule, activitiesFeatureModule, settingsFeatureModule)
 }

@@ -1,0 +1,36 @@
+name: Bug report
+description: Something in Nimbus doesn't work as expected
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what happened instead. Screenshots help.
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Nimbus version
+      description: Shown in Android Settings → Apps → Nimbus.
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and Android version
+      placeholder: e.g. Samsung Galaxy A54, Android 14 (One UI 6.1)
+    validations:
+      required: true
+  - type: input
+    id: source
+    attributes:
+      label: Weather model and location (optional)
+      description: The model shown at the top of the forecast and the city, if relevant. No exact coordinates needed.
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs (optional)
+      description: Output of `adb logcat`, if you have it.
+      render: text

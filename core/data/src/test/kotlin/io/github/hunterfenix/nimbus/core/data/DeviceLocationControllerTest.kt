@@ -1,6 +1,5 @@
 package io.github.hunterfenix.nimbus.core.data
 
-import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import io.github.hunterfenix.nimbus.core.data.location.DeviceLocationController
 import io.github.hunterfenix.nimbus.core.data.location.DeviceLocationProvider
 import io.github.hunterfenix.nimbus.core.data.location.DeviceLocationStatus
@@ -16,8 +15,6 @@ import io.github.hunterfenix.nimbus.core.source.Capability
 import io.github.hunterfenix.nimbus.core.source.ForecastSource
 import io.github.hunterfenix.nimbus.core.source.GeocodingSource
 import io.github.hunterfenix.nimbus.core.source.openmeteo.OpenMeteoForecastParser
-import java.io.File
-import java.nio.file.Files
 import java.time.Duration
 import java.time.Instant
 import kotlin.test.Test
@@ -25,8 +22,6 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.TestScope
@@ -67,10 +62,7 @@ class DeviceLocationControllerTest {
             override val capabilities = setOf(Capability.Geocoding)
             override suspend fun search(query: String, language: String, count: Int) = emptyList<PlaceSearchResult>()
         }
-        val dir: File = Files.createTempDirectory("ds").toFile()
-        val settings = SettingsRepository(
-            PreferenceDataStoreFactory.create(scope = CoroutineScope(SupervisorJob())) { File(dir, "s.preferences_pb") },
-        )
+        val settings = SettingsRepository(InMemoryPreferencesDataStore())
         val provider = FakeProvider()
         val locations = LocationRepository(locDao, geo)
         val forecasts = ForecastRepository(locDao, cacheDao, source, RefreshPolicy(), clock, StandardTestDispatcher(scope.testScheduler))

@@ -6,22 +6,31 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.hunterfenix.nimbus.core.model.Appearance
 import io.github.hunterfenix.nimbus.core.model.PvSystem
+import io.github.hunterfenix.nimbus.core.model.ThemeMode
 import io.github.hunterfenix.nimbus.core.model.RadarProvider
 import io.github.hunterfenix.nimbus.core.source.radar.RainViewerApiSource
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.hunterfenix.nimbus.core.model.LocationMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import androidx.datastore.preferences.core.MutablePreferences
+import io.github.hunterfenix.nimbus.core.model.PrecipitationUnit
+import io.github.hunterfenix.nimbus.core.model.PressureUnit
+import io.github.hunterfenix.nimbus.core.model.TemperatureUnit
+import io.github.hunterfenix.nimbus.core.model.UnitSettings
+import io.github.hunterfenix.nimbus.core.model.WindSpeedUnit
 
 private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 /**
  * Impostazioni su DataStore (file protobuf in /data/data/…/files/datastore/settings.preferences_pb).
  * Rispetto a SharedPreferences: API asincrona a Flow, nessuna lettura sul main thread,
- * scritture atomiche. La schermata impostazioni completa arriverà più avanti.
+ * scritture atomiche.
  */
 class SettingsRepository(private val store: DataStore<Preferences>) {
 
@@ -34,6 +43,51 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun setLocationMode(mode: LocationMode) {
         store.edit { it[LOCATION_MODE] = mode.name }
+    }
+
+    /** Tema e colori dinamici. */
+    val appearance: Flow<Appearance> = store.data.map { prefs ->
+        Appearance(
+            theme = prefs[THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.System,
+            dynamicColor = prefs[DYNAMIC_COLOR] ?: true,
+        )
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        store.edit { it[THEME_MODE] = mode.name }
+    }
+
+    suspend fun setDynamicColor(enabled: Boolean) {
+        store.edit { it[DYNAMIC_COLOR] = enabled }
+    }
+
+    /** Giorni mostrati nella previsione giornaliera (si scaricano comunque tutti: servono anche altrove). */
+    val forecastDays: Flow<Int> = store.data.map { prefs ->
+        prefs[FORECAST_DAYS]?.takeIf { it in FORECAST_DAY_OPTIONS } ?: DEFAULT_FORECAST_DAYS
+    }
+
+    suspend fun setForecastDays(days: Int) {
+        require(days in FORECAST_DAY_OPTIONS) { "unsupported forecast length: $days" }
+        store.edit { it[FORECAST_DAYS] = days }
+    }
+
+    /** Unità scelte dall'utente; null = automatica (convenzione della regione del telefono). */
+    val unitSettings: Flow<UnitSettings> = store.data.map { prefs ->
+        UnitSettings(
+            temperature = prefs[UNIT_TEMPERATURE].toEnum<TemperatureUnit>(),
+            windSpeed = prefs[UNIT_WIND].toEnum<WindSpeedUnit>(),
+            pressure = prefs[UNIT_PRESSURE].toEnum<PressureUnit>(),
+            precipitation = prefs[UNIT_PRECIPITATION].toEnum<PrecipitationUnit>(),
+        )
+    }
+
+    suspend fun setUnitSettings(units: UnitSettings) {
+        store.edit {
+            it.putOrRemove(UNIT_TEMPERATURE, units.temperature?.name)
+            it.putOrRemove(UNIT_WIND, units.windSpeed?.name)
+            it.putOrRemove(UNIT_PRESSURE, units.pressure?.name)
+            it.putOrRemove(UNIT_PRECIPITATION, units.precipitation?.name)
+        }
     }
 
     /** Impostazioni del radar. */
@@ -106,17 +160,38 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         }
     }
 
-    private companion object {
-        val GADGETBRIDGE = booleanPreferencesKey("gadgetbridge")
-        val PV_KWP = floatPreferencesKey("pv_kwp")
-        val PV_TILT = floatPreferencesKey("pv_tilt")
-        val PV_AZIMUTH = floatPreferencesKey("pv_azimuth")
-        val PV_LOSS = floatPreferencesKey("pv_loss")
-        val ALERT_NOTIFICATIONS = booleanPreferencesKey("alert_notifications")
-        val NOTIFIED_ALERTS = stringSetPreferencesKey("notified_alerts")
-        val LOCATION_MODE = stringPreferencesKey("location_mode")
-        val RADAR_PROVIDER = stringPreferencesKey("radar_provider")
-        val RADAR_OPACITY = floatPreferencesKey("radar_opacity")
-        val LIBREWXR_URL = stringPreferencesKey("librewxr_url")
+    companion object {
+        /**
+         * 7 giorni: la convenzione più diffusa nelle app meteo e, più o meno, il limite oltre
+         * il quale la dispersione dell'ensemble diventa ampia. Fino a 16 (il massimo di Open-Meteo).
+         */
+        const val DEFAULT_FORECAST_DAYS = 7
+        val FORECAST_DAY_OPTIONS = listOf(3, 5, 7, 10, 14, 16)
+
+        private val FORECAST_DAYS = intPreferencesKey("forecast_days")
+        private val UNIT_TEMPERATURE = stringPreferencesKey("unit_temperature")
+        private val UNIT_WIND = stringPreferencesKey("unit_wind")
+        private val UNIT_PRESSURE = stringPreferencesKey("unit_pressure")
+        private val UNIT_PRECIPITATION = stringPreferencesKey("unit_precipitation")
+        private val THEME_MODE = stringPreferencesKey("theme_mode")
+        private val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        private val GADGETBRIDGE = booleanPreferencesKey("gadgetbridge")
+        private val PV_KWP = floatPreferencesKey("pv_kwp")
+        private val PV_TILT = floatPreferencesKey("pv_tilt")
+        private val PV_AZIMUTH = floatPreferencesKey("pv_azimuth")
+        private val PV_LOSS = floatPreferencesKey("pv_loss")
+        private val ALERT_NOTIFICATIONS = booleanPreferencesKey("alert_notifications")
+        private val NOTIFIED_ALERTS = stringSetPreferencesKey("notified_alerts")
+        private val LOCATION_MODE = stringPreferencesKey("location_mode")
+        private val RADAR_PROVIDER = stringPreferencesKey("radar_provider")
+        private val RADAR_OPACITY = floatPreferencesKey("radar_opacity")
+        private val LIBREWXR_URL = stringPreferencesKey("librewxr_url")
     }
+}
+
+/** Valore salvato → enum; un nome sconosciuto (versione futura o vecchia) vale "automatico". */
+private inline fun <reified E : Enum<E>> String?.toEnum(): E? = this?.let { name -> enumValues<E>().firstOrNull { it.name == name } }
+
+private fun MutablePreferences.putOrRemove(key: Preferences.Key<String>, value: String?) {
+    if (value == null) remove(key) else this[key] = value
 }

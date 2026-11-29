@@ -17,10 +17,13 @@ class UnitConverterTest {
     @Test fun wind() {
         assertEquals(10.0, UnitConverter.windSpeed(36.0, WindSpeedUnit.MetersPerSecond), 1e-9)
         assertEquals(10.0, UnitConverter.windSpeed(18.52, WindSpeedUnit.Knots), 1e-9)
+        assertEquals(10.0, UnitConverter.windSpeed(16.09344, WindSpeedUnit.MilesPerHour), 1e-9)
     }
 
     @Test fun pressureAndPrecipitation() {
         assertEquals(760.0, UnitConverter.pressure(1013.25, PressureUnit.MillimetersOfMercury), 0.01)
+        assertEquals(29.92, UnitConverter.pressure(1013.25, PressureUnit.InchesOfMercury), 0.01)
+        assertEquals(9.0, UnitConverter.temperatureDelta(5.0, TemperatureUnit.Fahrenheit), 1e-9) // ampiezza, non temperatura
         assertEquals(1.0, UnitConverter.precipitation(25.4, PrecipitationUnit.Inches), 1e-9)
     }
 

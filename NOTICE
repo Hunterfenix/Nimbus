@@ -1,49 +1,52 @@
-Nimbus — app meteo per Android
+Nimbus — weather app for Android
 Copyright (C) 2026 hunterfenix
 
-Questo programma è software libero: puoi ridistribuirlo e/o modificarlo secondo i termini della
-GNU General Public License versione 3 pubblicata dalla Free Software Foundation (vedi LICENSE).
+This program is free software: you can redistribute it and/or modify it under the terms of the
+GNU General Public License as published by the Free Software Foundation, either version 3 of the
+License, or (at your option) any later version (see LICENSE).
 
-Codice di terze parti copiato o adattato
-----------------------------------------
+Third-party code copied or adapted
+----------------------------------
   - core/domain/src/main/kotlin/.../core/domain/astro/Ephemeris.kt
     core/domain/src/main/kotlin/.../core/domain/astro/AstroNightCalculator.kt
     core/domain/src/test/kotlin/.../core/domain/astro/EphemerisTest.kt
-    Adattati da AstroScout (github.com/Hunterfenix/astroscout, commit 8f7f899), progetto dello
-    stesso autore di Nimbus, rilicenziati qui sotto GPL-3.0-or-later. Gli algoritmi sono quelli
-    di J. Meeus, "Astronomical Algorithms" (2ª ed., 1998), in forma ridotta.
+    Adapted from AstroScout (github.com/Hunterfenix/astroscout, commit 8f7f899), a project by
+    the same author as Nimbus, relicensed here under GPL-3.0-or-later. The algorithms are those
+    of J. Meeus, "Astronomical Algorithms" (2nd ed., 1998), in reduced form.
 
-Integrazione Gadgetbridge (widget/.../gadgetbridge/): scritta da zero; da Gadgetbridge
-(AGPL-3.0, codeberg.org/Freeyourgadget/Gadgetbridge) si usa solo il formato pubblico del
-broadcast ACTION_GENERIC_WEATHER (nomi delle chiavi JSON e unità), nessun codice.
+Gadgetbridge integration (widget/.../gadgetbridge/): written from scratch. Only the public
+format of the ACTION_GENERIC_WEATHER broadcast (JSON key names and units) of Gadgetbridge
+(AGPL-3.0, codeberg.org/Freeyourgadget/Gadgetbridge) is used; no code was copied.
 
-Nessun codice di Cirrus / omweather (GPL-3.0) o Breezy Weather (LGPL-3.0) è stato copiato
-finora; se succederà sarà elencato qui (file, progetto, commit, licenza) e indicato nel sorgente.
+No code from Cirrus / omweather (GPL-3.0) or Breezy Weather (LGPL-3.0) has been copied. Any
+future copied code will be listed here (file, project, commit, license) and marked in the source.
 
-Dati meteo e servizi (attribuzione mostrata anche nell'app)
------------------------------------------------------------
-  - Open-Meteo (open-meteo.com): API sotto licenza AGPL-3.0, dati CC BY 4.0.
-  - Open-Meteo Ensemble/Geocoding API: come sopra; geocoding basato su GeoNames (CC BY 4.0).
-  - OpenStreetMap (tile.openstreetmap.org): dati © OpenStreetMap contributors, ODbL 1.0.
-    Uso dei tile secondo la Tile Usage Policy della OSMF (User-Agent identificativo, cache).
-  - LibreWXR (api.librewxr.net): servizio radar; il codice del server è AGPL-3.0 (non incluso
-    in questa app), i dati hanno la licenza delle singole fonti (OPERA, Radar-DPC, NOAA, …).
-  - Radar-DPC, Dipartimento della Protezione Civile: CC BY-SA ("Radar-DPC").
-  - RainViewer (api.rainviewer.com): API gratuita per uso personale, con attribuzione.
-  - Profili attività: radiazione (GHI, DNI, diffusa, sul piano inclinato) ed ET₀ FAO-56 da
-    Open-Meteo (CC BY 4.0). Le perdite di sistema di default (14 %) seguono PVWatts (NREL).
-  - Qualità dell'aria: Copernicus Atmosphere Monitoring Service (CAMS) tramite Open-Meteo,
+Weather data and services (attribution is also shown in the app)
+----------------------------------------------------------------
+  - Open-Meteo (open-meteo.com): API under the AGPL-3.0 license, data under CC BY 4.0.
+  - Open-Meteo Ensemble and Geocoding APIs: as above; geocoding is based on GeoNames (CC BY 4.0).
+  - OpenStreetMap (tile.openstreetmap.org): data © OpenStreetMap contributors, ODbL 1.0.
+    Tiles are used according to the OSMF Tile Usage Policy (identifying User-Agent, caching).
+  - LibreWXR (api.librewxr.net): radar service. The server code is AGPL-3.0 (not included in
+    this app); the data carries the license of each source (OPERA, Radar-DPC, NOAA, …).
+  - Radar-DPC, Italian Civil Protection Department (Dipartimento della Protezione Civile):
+    CC BY-SA ("Radar-DPC").
+  - RainViewer (api.rainviewer.com): free API for personal use, with attribution.
+  - Activity profiles: radiation (GHI, DNI, diffuse, tilted plane) and FAO-56 ET₀ from
+    Open-Meteo (CC BY 4.0). The default system losses (14 %) follow PVWatts (NREL).
+  - Air quality: Copernicus Atmosphere Monitoring Service (CAMS) via Open-Meteo,
     "Contains modified Copernicus Atmosphere Monitoring Service information".
-  - Allerte: MeteoAlarm.org (fonte per l'Italia: Servizio Meteorologico dell'Aeronautica
-    Militare), termini equivalenti a CC BY 4.0. Non sono le allerte ufficiali della Protezione Civile.
+  - Alerts: MeteoAlarm.org (source for Italy: Servizio Meteorologico dell'Aeronautica
+    Militare), terms equivalent to CC BY 4.0. These are not the official alerts of the Italian
+    Civil Protection Department.
 
-Dati inclusi nell'APK
----------------------
-  - core/data/src/main/assets/regions_it.json: confini regionali ISTAT (1 gennaio 2026) da
-    openpolis/geojson-italy, CC BY 4.0 (© Openpolis, dati ISTAT), semplificati con
-    tools/build_regions.py (Douglas-Peucker ~300 m).
+Data bundled in the APK
+-----------------------
+  - core/data/src/main/assets/regions_it.json: ISTAT regional boundaries (1 January 2026) from
+    openpolis/geojson-italy, CC BY 4.0 (© Openpolis, ISTAT data), simplified with
+    tools/build_regions.py (Douglas-Peucker, ~300 m).
 
-Librerie di terze parti (incluse nell'APK)
+Third-party libraries (bundled in the APK)
 ------------------------------------------
   - MapLibre Native Android: BSD-2-Clause.
   - AndroidX, Jetpack Compose, Glance, Room, WorkManager, DataStore: Apache-2.0.
