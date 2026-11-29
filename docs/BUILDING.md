@@ -207,7 +207,10 @@ over the published versions.
 To publish a release:
 
 1. increase `versionCode` and set `appVersionName` in `app/build.gradle.kts`, then commit;
-2. tag and push: `git tag v0.8.0` and `git push origin v0.8.0`.
+2. tag and push: `git tag v0.8.0` and `git push origin v0.8.0`;
+   or, without a terminal, open **Actions → Release → Run workflow** on GitHub (also from the
+   GitHub mobile app): the workflow creates the tag `v<appVersionName>` itself on the selected
+   branch, and refuses to run if that release already exists.
 
 ## Tests
 

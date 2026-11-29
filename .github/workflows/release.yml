@@ -2,9 +2,12 @@ name: Release
 
 # Pushing a version tag (e.g. v0.8.0) builds signed release APKs and publishes them
 # as a GitHub Release with generated release notes.
+# It can also be started by hand (Actions → Release → Run workflow, also from the GitHub app):
+# then the tag v<appVersionName> is created on the chosen commit by the release step itself.
 on:
   push:
     tags: ['v*']
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -23,12 +26,25 @@ jobs:
       # The tag must match versionName in app/build.gradle.kts, so the published files and
       # the version shown in the app always agree.
       - name: Check tag matches the app version
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           version=$(sed -n 's/^val appVersionName = "\(.*\)"$/\1/p' app/build.gradle.kts)
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match appVersionName $version in app/build.gradle.kts"
-            exit 1
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            tag="v$version"
+            # Started by hand: refuse to publish a version that already has a release.
+            if gh release view "$tag" --repo "$GITHUB_REPOSITORY" > /dev/null 2>&1; then
+              echo "::error::Release $tag already exists: increase appVersionName and versionCode first"
+              exit 1
+            fi
+          else
+            tag="$GITHUB_REF_NAME"
+            if [ "v$version" != "$tag" ]; then
+              echo "::error::Tag $tag does not match appVersionName $version in app/build.gradle.kts"
+              exit 1
+            fi
           fi
+          echo "RELEASE_TAG=$tag" >> "$GITHUB_ENV"
 
       # Without these secrets the build would fall back to the debug key: never publish that.
       - name: Check signing secrets
@@ -78,6 +94,8 @@ jobs:
       - name: Publish GitHub release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          target_commitish: ${{ github.sha }}
           files: |
             app/build/outputs/apk/release/*.apk
             app/build/outputs/apk/release/SHA256SUMS.txt
