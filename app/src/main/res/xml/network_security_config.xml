@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Solo HTTPS e solo certificati delle CA di sistema (niente CA installate dall'utente).
-     Per l'istanza Open-Meteo self-hosted (milestone 8) decideremo se richiedere HTTPS
-     (consigliato: certificato ACME via pfSense/HAProxy) o aprire il cleartext a un dominio LAN. -->
+     Un'istanza Open-Meteo self-hosted deve quindi esporre HTTPS con un certificato valido. -->
 <network-security-config>
     <base-config cleartextTrafficPermitted="false">
         <trust-anchors>

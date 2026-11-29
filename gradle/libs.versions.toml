@@ -1,7 +1,6 @@
 # Version catalog: unica fonte di verità per versioni e coordinate delle dipendenze.
-# Versioni verificate il 2026-11-28 su dl.google.com/dl/android/maven2 e repo.maven.apache.org
-# (ultima stabile, escluse alpha/beta/rc). Le librerie non ancora usate sono già qui perché
-# fanno parte dello stack deciso; Gradle ignora le voci del catalogo che nessun modulo usa.
+# Solo versioni stabili (niente alpha/beta/rc) da Google Maven e Maven Central.
+# Gradle ignora le voci del catalogo che nessun modulo usa.
 
 [versions]
 # --- Toolchain ---
@@ -33,7 +32,7 @@ ktor = "3.6.2"
 okhttp = "5.5.1"
 koin = "4.2.2"
 
-# --- Mappe (milestone 4) ---
+# --- Mappe ---
 maplibre = "13.8.0"
 
 # --- Test ---

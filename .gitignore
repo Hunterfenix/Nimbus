@@ -10,7 +10,7 @@ captures/
 .cxx/
 *.apk
 *.aab
-# Keystore e credenziali di firma: MAI nel repository (vedi milestone 9)
+# Keystore e credenziali di firma: MAI nel repository (vedi docs/BUILDING.md, "Release signing")
 *.jks
 *.keystore
 keystore.properties

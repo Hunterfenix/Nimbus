@@ -29,7 +29,8 @@ interface DeviceLocationProvider {
 
 /**
  * Implementazione con il [LocationManager] di AOSP: niente Google Play Services, quindi
- * funziona su GrapheneOS. Strategia, dalla più economica alla più costosa:
+ * funziona anche su dispositivi senza servizi Google (AOSP, LineageOS, GrapheneOS, /e/OS…).
+ * Strategia, dalla più economica alla più costosa:
  *  1. ultima posizione nota di qualunque provider, se recente (< 10 min): istantanea, zero batteria;
  *  2. un fix nuovo, provando fused → network → gps con un timeout ciascuno;
  *  3. ultima posizione nota "vecchia" (< 6 h) come ripiego, meglio di niente per il meteo.

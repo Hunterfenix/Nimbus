@@ -1,134 +1,144 @@
 # Nimbus
 
-App meteo Android nativa, open source (GPL-3.0), orientata a **privacy** e **accuratezza**.
-Unisce la leggerezza e i permessi minimi di Cirrus con la ricchezza di fonti di Breezy Weather, e aggiunge
-**confronto multi-modello** e **incertezza delle previsioni** (ensemble).
+Nimbus is a native, open-source Android weather app (GPL-3.0-or-later) built around
+**privacy** and **forecast accuracy**. It compares several weather models side by side and
+shows **forecast uncertainty** from ensemble runs, so you can see how confident a forecast is.
 
-> Stato: **milestone 6** (qualità dell'aria, allerte, notifiche); fatte anche 1–5. Setup e installazione: [docs/setup-arch.md](docs/setup-arch.md).
+It runs on any Android phone or tablet with Android 8.0 (API 26) or later. It does not need
+Google Play Services, so it also works on de-Googled systems such as LineageOS, GrapheneOS
+and /e/OS.
 
-## Principi
+- [Building and installing](docs/BUILDING.md)
+- [Contributing](CONTRIBUTING.md)
+- [Third-party notices and data attribution](NOTICE)
 
-- Zero dipendenze proprietarie: niente Google Play Services, Firebase, analytics, ads. Compatibile F-Droid.
-- Un solo permesso obbligatorio (`INTERNET`). Posizione facoltativa e spenta di default; in modalità
-  "approssimata" le coordinate vengono agganciate a una griglia di ~2 km **prima** di lasciare il telefono.
-- Nessun dato inviato a server diversi dalle fonti meteo scelte dall'utente.
+## Features
 
-## Moduli
+- **Forecast**: current conditions, a 2-hour precipitation nowcast (15-minute steps), 48-hour
+  charts (temperature, precipitation, wind, clouds, pressure, humidity) and a 16-day outlook.
+- **Weather models**: choose a model per location (best match, ICON-2I, ECMWF IFS,
+  ICON-EU/D2/seamless, AROME HD, ARPEGE, GFS). Each model is offered only where it covers
+  the point. In Italy, **Auto Italia** blends ICON-2I (2 km) with ECMWF for the longer range.
+- **Uncertainty**: the ECMWF ENS (51 members) and ICON EPS (40 members) ensembles give
+  P10/P50/P90 bands, precipitation probability counted across members, and a daily
+  reliability score.
+- **Model comparison**: up to six models on the same charts, with a plain-language summary
+  of where they agree and disagree.
+- **Rain radar**: MapLibre map with animated frames from LibreWXR, RainViewer or the Italian
+  Civil Protection composite.
+- **Air quality**: European AQI, pollutants and pollen from CAMS.
+- **Weather alerts**: MeteoAlarm alerts for Italy, with optional notifications.
+- **Activity profiles**: astronomy (darkness, Moon, cloud layers), fishing and hunting
+  (pressure trend, wind), gardening (frost, evapotranspiration) and solar PV yield.
+- **Home-screen widgets**: compact, hourly and radar.
+- **Wearables**: forecasts can be sent to watches and fitness bands through
+  [Gadgetbridge](https://gadgetbridge.org/).
+- **Languages**: English and Italian, with a per-app language setting on Android 13+.
+- **Theme**: Material 3 with dynamic colors on Android 12+. Chart series use a fixed,
+  colorblind-safe palette so they stay readable with any wallpaper or device theme.
 
-```
-:app            Activity, navigazione, grafo DI (Koin), Application
-:core:model     Kotlin puro — modelli immutabili (GeoPoint, LocationMode, …)
-:core:domain    Kotlin puro — logica: privacy coordinate, unione "Auto Italia", affidabilità ensemble, profili
-:core:source    Kotlin puro + Ktor — interfaccia WeatherSource e fonti (Open-Meteo, RainViewer, MeteoAlarm, …)
-:core:ui        Android — tema Material 3 (colori dinamici), componenti, grafici in Canvas
-:core:data      Android — Room (località + cache previsioni gzip), repository "stale-while-revalidate"
-:feature:forecast   pager delle località, condizioni attuali, prossime 2 h, 48 h, 16 giorni
-:feature:locations  ricerca (geocoding), aggiunta, ordinamento, eliminazione, modalità posizione
-:feature:radar  mappa radar MapLibre + tile OSM, animazione, opacità, sorgenti selezionabili
-:widget         widget Glance (compatto, orario, radar) + worker WorkManager
-build-logic     convention plugin Gradle condivisi (android.application/library/compose, jvm.library)
-```
+## Privacy
 
-In arrivo: `:feature:compare`, `:feature:radar`, `:feature:profiles`, `:feature:settings`, widget radar (con M4).
+- No proprietary dependencies: no Google Play Services, Firebase, analytics or ads. The app
+  is suitable for F-Droid.
+- `INTERNET` is the only required permission. Location is optional and off by default. In
+  "approximate" mode, coordinates are snapped to a ~2 km grid **before** they leave the device.
+- Data is sent only to the weather and map services you choose.
 
-### Modelli e incertezza
+### Permissions
 
-- **Modello per località**: Auto Italia (default dentro il dominio di ICON-2I), best match, ICON-2I,
-  ECMWF IFS, ICON-EU/D2/seamless, AROME HD, ARPEGE, GFS — ciascuno solo dove copre il punto
-  (domini dai `meta.json` di Open-Meteo).
-- **Auto Italia**: una richiesta con `models=italia_meteo_arpae_icon_2i,ecmwf_ifs`; ora per ora e
-  variabile per variabile si usa ICON-2I se c'è, poi ECMWF. Il giornaliero è ricalcolato dall'orario fuso.
-- **Ensemble**: ECMWF ENS (51 membri) + ICON EPS (40) fusi → P10/P50/P90, probabilità di pioggia
-  contata sui membri, affidabilità giornaliera (dispersione della massima + accordo sulla pioggia).
-- **Confronto**: fino a 6 modelli in una richiesta, grafici sovrapposti, riassunto "concordano/divergono".
-- **Ora della corsa** dal `meta.json` di ciascun modello.
-
-TTL: previsione 30 min · ensemble 3 h · confronto 1 h (solo quando lo apri).
-
-### Radar
-
-| Sorgente | Frame | Zoom max | Note |
-|---|---|---|---|
-| LibreWXR (default) | 2 h passate + 60 min nowcast, ogni 10' | 12 | API compatibile RainViewer v2, self-hostable; in Italia usa il composito DPC |
-| RainViewer | 2 h passate | 7 | uso personale, un solo schema colore |
-| Protezione Civile | 2 h, ogni 10' (dati ogni 5', ~15' di ritardo) | 12 | WMS EPSG:3857 con `time`, solo Italia, CC BY-SA |
-
-Ogni frame è uno strato raster MapLibre già caricato: l'animazione cambia solo l'opacità.
-Il widget radar compone mappa OSM (in cache su file) + ultimo frame osservato in un worker ogni 15 min,
-attivo solo mentre il widget è sulla home.
-
-### Qualità dell'aria e allerte
-
-- **Aria**: Open-Meteo Air Quality (CAMS Europa ~11 km): EAQI con le classi e i colori EEA,
-  PM2.5/PM10/NO₂/O₃/SO₂, pollini in stagione, grafico 48 h. TTL 1 h, stessa cache delle previsioni.
-- **Allerte MeteoAlarm (Italia)**: feed Atom (~34 KB) ogni 30 min, dettaglio CAP 1.2 (it/en) solo
-  per le allerte nuove della regione. La regione si ricava OFFLINE dal punto con i confini ISTAT
-  semplificati (point-in-polygon), quindi funziona anche per "La mia posizione".
-- **Notifiche**: opt-in; `POST_NOTIFICATIONS` chiesto solo all'attivazione; worker ogni 30 min;
-  una notifica per allerta (identificatori persistenti), che scompare alla scadenza.
-
-### Permessi
-
-| Permesso | Tipo | Perché |
+| Permission | Type | Purpose |
 |---|---|---|
-| `INTERNET` | normale | scaricare le previsioni |
-| `ACCESS_COARSE_LOCATION` | runtime, facoltativo | "La mia posizione" approssimata (default quando la attivi) |
-| `ACCESS_FINE_LOCATION` | runtime, facoltativo | solo per la modalità "esatta" |
-| `POST_NOTIFICATIONS` | runtime, facoltativo | notifiche allerte (Android 13+), chiesto solo se le attivi |
-| `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED` | normali (da WorkManager) | aggiornamento widget, vincolo "solo con rete", ripianificazione dopo il riavvio |
-| `ACCESS_WIFI_STATE` | normale (da MapLibre) | stato della connessione per la mappa |
+| `INTERNET` | normal | download forecasts |
+| `ACCESS_COARSE_LOCATION` | runtime, optional | approximate "My location" (the default when enabled) |
+| `ACCESS_FINE_LOCATION` | runtime, optional | only for "precise" location mode |
+| `POST_NOTIFICATIONS` | runtime, optional | alert notifications (Android 13+), requested only when enabled |
+| `WAKE_LOCK`, `ACCESS_NETWORK_STATE`, `RECEIVE_BOOT_COMPLETED` | normal (from WorkManager) | widget refresh, "network required" constraint, rescheduling after reboot |
+| `ACCESS_WIFI_STATE` | normal (from MapLibre) | connectivity state for the map |
 
-Nessun `ACCESS_BACKGROUND_LOCATION`: la posizione si aggiorna solo ad app aperta; i widget usano l'ultima rilevata.
-In modalità approssimata nel database (e quindi nelle richieste) entra solo il centro di una cella di ~2 km.
+Nimbus never asks for `ACCESS_BACKGROUND_LOCATION`. The location updates only while the app is
+open, and widgets use the last known position. In approximate mode, only the center of a ~2 km
+cell is stored in the database and sent in requests.
 
-### Flusso dati
+## Architecture
 
 ```
-UI ──observe──▶ ForecastRepository ──Flow──▶ Room (JSON originale, gzip)   ◀── unica fonte per la UI
+:app                 Activity, navigation, dependency graph (Koin), Application
+:core:model          pure Kotlin: immutable models (GeoPoint, LocationMode, …)
+:core:domain         pure Kotlin: logic (coordinate privacy, Auto Italia merge, ensemble statistics, activity profiles)
+:core:source         pure Kotlin + Ktor: WeatherSource interface and sources (Open-Meteo, RainViewer, MeteoAlarm, …)
+:core:ui             Android: Material 3 theme, shared components, Canvas charts
+:core:data           Android: Room (locations + gzip forecast cache), stale-while-revalidate repositories
+:feature:forecast    location pager, current conditions, nowcast, 48 h charts, daily forecast, model comparison
+:feature:locations   search (geocoding), add, reorder, delete, location mode
+:feature:radar       MapLibre radar map with OSM tiles, animation, opacity, selectable sources
+:feature:activities  activity profiles (astronomy, fishing/hunting, garden, solar PV)
+:widget              Glance widgets (compact, hourly, radar), WorkManager workers, alert notifications, Gadgetbridge
+build-logic          shared Gradle convention plugins (android.application/library/compose, jvm.library)
+```
+
+Dependencies point one way: `app → feature → data → source/domain → model`. The three pure
+`core` modules do not depend on Android, so their tests run on the JVM in seconds.
+
+### Data flow
+
+```
+UI ──observe──▶ ForecastRepository ──Flow──▶ Room (original JSON, gzip)   ◀── single source of truth for the UI
                       │ refresh()
                       ▼
-                RefreshPolicy (TTL 30 min · max 1 forzato/min · backoff esponenziale · pausa 30 min dopo 429)
-                      │ Fetch
+                RefreshPolicy (30 min TTL · max 1 forced refresh/min · exponential backoff · 30 min pause after HTTP 429)
+                      │ fetch
                       ▼
-                ForecastSource (Open-Meteo: 1 richiesta per località con tutte le variabili)
+                ForecastSource (Open-Meteo: one request per location with every variable)
 ```
 
-- All'avvio si vede subito la cache, anche offline; poi si aggiorna solo se serve.
-- Un `Mutex` per località: app e (in futuro) widget che chiedono insieme fanno un solo download.
-- Si salva la risposta originale e la si reinterpreta a ogni lettura: niente migrazioni del DB se cambia il modello.
+- At startup the cached forecast shows right away, even offline. A refresh runs only when needed.
+- A `Mutex` per location means the app and widgets asking at the same time trigger one download.
+- The original response is stored and re-parsed on every read, so model changes need no database migration.
 
-Le dipendenze vanno in una sola direzione: `app → feature → data → source/domain → model`.
-I tre moduli `core` "puri" non vedono Android: i test girano sulla JVM in pochi secondi.
+Cache lifetimes: forecast 30 min · ensemble 3 h · comparison 1 h (fetched only when the screen is opened).
 
-## Scelte tecniche
+### Radar sources
 
-| Area | Scelta | Perché |
+| Source | Frames | Max zoom | Notes |
+|---|---|---|---|
+| LibreWXR (default) | past 2 h + 60 min nowcast, every 10 min | 12 | RainViewer v2-compatible API, self-hostable |
+| RainViewer | past 2 h | 7 | free for personal use, single color scheme |
+| Italian Civil Protection (DPC) | 2 h, every 10 min (~15 min delay) | 12 | WMS EPSG:3857, Italy only, CC BY-SA |
+
+Each frame is a preloaded MapLibre raster layer, so the animation only changes opacity. The
+radar widget renders the OSM map (cached on disk) and the latest observed frame in a worker
+every 15 minutes, only while a radar widget is on the home screen.
+
+### Technical choices
+
+| Area | Choice | Why |
 |---|---|---|
-| Build | AGP 9.5 + Gradle 9.9 + version catalog + convention plugin | Kotlin integrato in AGP 9; config ripetuta in un solo posto |
-| SDK | min 26, target 37, compile 37.2 | 26 = `java.time` nativo (niente desugaring) e icone adattive |
-| DI | Koin 4.2 | Niente annotation processing (build più rapidi); il grafo è verificato da un test JVM |
-| Rete | Ktor 3 (engine OkHttp) + kotlinx.serialization | MockEngine per test JVM puri, retry/backoff come plugin |
-| Navigazione | Navigation 3 | API nativa Compose, back stack come semplice lista di stato |
-| Grafici | Compose Canvas a mano | Bande d'incertezza, frecce vento, strisce nubi: fuori dal modello di Vico; 0 KB in più |
-| Mappe | MapLibre Native (M4) | Rendering GPU, layer raster con opacità, open source BSD |
+| Build | AGP 9 + Gradle 9 + version catalog + convention plugins | built-in Kotlin support in AGP 9; shared configuration lives in one place |
+| SDK | min 26, target 37 | API 26 has native `java.time` (no desugaring) and adaptive icons |
+| DI | Koin | no annotation processing (faster builds); the graph is verified by a JVM test |
+| Network | Ktor 3 (OkHttp engine) + kotlinx.serialization | MockEngine for pure JVM tests, retry/backoff as plugins |
+| Navigation | Navigation 3 | Compose-native API, back stack as plain state |
+| Charts | hand-drawn Compose Canvas | uncertainty bands, wind arrows and cloud layers with no extra library |
+| Maps | MapLibre Native | GPU rendering, raster layers with opacity, BSD-licensed |
 
-## Test
+## Quick start
 
-```
-./gradlew test                                   # unit test JVM (dominio, parser, repository, DI)
-./gradlew :feature:forecast:recordRoborazziDebug # screenshot della schermata in src/test/screenshots/
-./gradlew :feature:forecast:verifyRoborazziDebug # fallisce se la UI cambia rispetto agli screenshot salvati
-```
-
-## Build
+You need JDK 17–25 and the Android SDK; see [docs/BUILDING.md](docs/BUILDING.md) for setup on
+Linux, macOS and Windows.
 
 ```
-./gradlew assembleDebug test       # APK debug + test unitari
-./gradlew assembleRelease          # APK release con R8 (non firmato fino a M9)
+./gradlew assembleDebug            # debug APKs
+./gradlew test                     # JVM unit tests
+./gradlew assembleRelease          # optimized release APKs (R8)
 ```
 
-APK in `app/build/outputs/apk/`, uno per ABI (Pixel 8 Pro → `arm64-v8a`).
+On Windows, use `gradlew.bat` instead of `./gradlew`.
 
-## Licenza
+The APKs are written to `app/build/outputs/apk/`. There is one per ABI plus a universal APK that
+installs on any device.
 
-GPL-3.0-or-later, vedi [LICENSE](LICENSE) e [NOTICE](NOTICE).
+## License
+
+Nimbus is licensed under the GNU General Public License v3.0 or later. See [LICENSE](LICENSE)
+and [NOTICE](NOTICE) for third-party code, data and services.

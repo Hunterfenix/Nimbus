@@ -1,7 +1,40 @@
+import com.android.build.api.variant.FilterConfiguration
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.nimbus.android.application)
     alias(libs.plugins.nimbus.android.compose)
     alias(libs.plugins.kotlin.serialization) // le route di Navigation 3 sono @Serializable
+}
+
+/** Versione mostrata all'utente; usata anche nel nome degli APK. */
+val appVersionName = "0.7.1"
+
+/**
+ * Firma della release, fuori dal repository. In ordine di priorità:
+ *  1. variabili d'ambiente NIMBUS_KEYSTORE_FILE, NIMBUS_KEYSTORE_PASSWORD, NIMBUS_KEY_ALIAS,
+ *     NIMBUS_KEY_PASSWORD (CI);
+ *  2. file `keystore.properties` nella radice del progetto (storeFile, storePassword,
+ *     keyAlias, keyPassword), ignorato da git.
+ * Senza nessuno dei due la release si firma con la chiave di debug locale, solo per provarla.
+ * Dettagli in docs/BUILDING.md.
+ */
+val releaseSigning: Map<String, String>? = run {
+    val env = mapOf(
+        "storeFile" to "NIMBUS_KEYSTORE_FILE",
+        "storePassword" to "NIMBUS_KEYSTORE_PASSWORD",
+        "keyAlias" to "NIMBUS_KEY_ALIAS",
+        "keyPassword" to "NIMBUS_KEY_PASSWORD",
+    ).mapValues { (_, name) -> providers.environmentVariable(name).orNull }
+    if (env.values.all { !it.isNullOrBlank() }) return@run env.mapValues { it.value!! }
+
+    val file = rootProject.file("keystore.properties")
+    if (!file.isFile) return@run null
+    val props = Properties().apply { file.inputStream().use(::load) }
+    listOf("storeFile", "storePassword", "keyAlias", "keyPassword")
+        .associateWith { props.getProperty(it).orEmpty() }
+        .takeIf { m -> m.values.all { it.isNotBlank() } }
+        ?: error("keystore.properties must define storeFile, storePassword, keyAlias and keyPassword")
 }
 
 android {
@@ -10,7 +43,18 @@ android {
     defaultConfig {
         applicationId = "io.github.hunterfenix.nimbus"
         versionCode = 12
-        versionName = "0.7.1"
+        versionName = appVersionName
+    }
+
+    signingConfigs {
+        releaseSigning?.let { cfg ->
+            create("release") {
+                storeFile = rootProject.file(cfg.getValue("storeFile"))
+                storePassword = cfg.getValue("storePassword")
+                keyAlias = cfg.getValue("keyAlias")
+                keyPassword = cfg.getValue("keyPassword")
+            }
+        }
     }
 
     buildTypes {
@@ -25,17 +69,17 @@ android {
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            // Firma provvisoria con la chiave di DEBUG di questa macchina (~/.android/debug.keystore):
-            // serve solo a poter installare e provare la build ottimizzata. Con la milestone 9
-            // arriverà il keystore vero (fuori dal repository) e questa riga verrà sostituita.
-            // Attenzione: un APK firmato con un'altra chiave non si aggiorna sopra a questo
-            // (va disinstallato prima).
-            signingConfig = signingConfigs.getByName("debug")
+            // Chiave di release se configurata, altrimenti quella di debug della macchina che
+            // compila (~/.android/debug.keystore): installabile per provarla, non distribuibile.
+            // Un APK firmato con un'altra chiave non si aggiorna sopra (va disinstallato prima).
+            signingConfig = signingConfigs.findByName("release") ?: signingConfigs.getByName("debug")
         }
     }
 
-    // Un APK per architettura: oggi non ci sono librerie native, ma MapLibre (milestone 4)
-    // porta ~4-8 MB di .so per ABI. Il Pixel 8 Pro usa arm64-v8a.
+    // Un APK per architettura: MapLibre porta ~4-8 MB di librerie native per ABI.
+    // arm64-v8a: quasi tutti i telefoni recenti; armeabi-v7a: telefoni a 32 bit;
+    // x86_64: emulatori e Chromebook. L'APK universale contiene tutte le ABI e va su qualunque
+    // dispositivo (è quello da scegliere se non si conosce l'architettura).
     splits {
         abi {
             isEnable = true
@@ -65,6 +109,18 @@ android {
 
     packaging {
         resources.excludes += setOf("/META-INF/{AL2.0,LGPL2.1}", "/META-INF/*.kotlin_module", "DebugProbesKt.bin")
+    }
+}
+
+// Nomi degli APK: nimbus-<versione>-<abi|universal>[-debug].apk invece di app-<abi>-<tipo>.apk,
+// così un file scaricato dice da solo di che app, versione e architettura si tratta.
+androidComponents {
+    onVariants { variant ->
+        val debugSuffix = if (variant.buildType == "debug") "-debug" else ""
+        variant.outputs.forEach { output ->
+            val abi = output.filters.firstOrNull { it.filterType == FilterConfiguration.FilterType.ABI }?.identifier ?: "universal"
+            output.outputFileName.set("nimbus-$appVersionName-$abi$debugSuffix.apk")
+        }
     }
 }
 

@@ -57,7 +57,8 @@ import org.koin.dsl.module
 /** Rete e fonti dati: un solo HttpClient condiviso da tutte le fonti. */
 val networkModule = module {
     single { HttpClientFactory.create(BuildConfig.VERSION_NAME) }
-    // Base URL configurabile: le impostazioni (milestone 8) sostituiranno queste lambda.
+    // Base URL configurabili: OpenMeteoConfig accetta lambda, così un'istanza diversa
+    // si collega senza ricreare il client.
     single { OpenMeteoConfig() }
     single<ForecastSource> { OpenMeteoForecastSource(get(), get()) }
     single<GeocodingSource> { OpenMeteoGeocodingSource(get(), get()) }
@@ -87,7 +88,7 @@ val networkModule = module {
     single { OpenMeteoActivitySource(get(), get()) }
 }
 
-/** Persistenza e repository: singleton, così app e (in futuro) widget condividono cache e lock. */
+/** Persistenza e repository: singleton, così app e widget condividono cache e lock. */
 val dataModule = module {
     single { NimbusDatabase.create(androidContext()) }
     single { get<NimbusDatabase>().locationDao() }

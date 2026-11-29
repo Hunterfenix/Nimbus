@@ -21,7 +21,7 @@ private val Context.settingsStore: DataStore<Preferences> by preferencesDataStor
 /**
  * Impostazioni su DataStore (file protobuf in /data/data/…/files/datastore/settings.preferences_pb).
  * Rispetto a SharedPreferences: API asincrona a Flow, nessuna lettura sul main thread,
- * scritture atomiche. La schermata impostazioni completa arriverà più avanti.
+ * scritture atomiche.
  */
 class SettingsRepository(private val store: DataStore<Preferences>) {
 

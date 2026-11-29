@@ -1,4 +1,4 @@
-// Tema Material 3, icone meteo, formattazione e (dalla milestone 3) i grafici disegnati in Canvas.
+// Tema Material 3, icone meteo, formattazione e grafici disegnati in Canvas.
 plugins {
     alias(libs.plugins.nimbus.android.library)
     alias(libs.plugins.nimbus.android.compose)

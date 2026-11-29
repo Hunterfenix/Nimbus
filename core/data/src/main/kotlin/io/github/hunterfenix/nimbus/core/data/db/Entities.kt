@@ -9,7 +9,7 @@ import androidx.room.PrimaryKey
 @Entity(
     tableName = "locations",
     // Unico su geoname_id: la stessa località non si salva due volte.
-    // In SQLite più righe con NULL non violano l'unicità (località a coordinate libere, futuro GPS).
+    // In SQLite più righe con NULL non violano l'unicità (località a coordinate libere o "La mia posizione").
     indices = [Index(value = ["geoname_id"], unique = true)],
 )
 data class LocationEntity(
@@ -30,8 +30,8 @@ data class LocationEntity(
 
 /**
  * Risposta grezza di una fonte, compressa con gzip. Chiave = (località, dataset): il dataset
- * è es. "forecast:best_match"; con la milestone 3 conviveranno più modelli ed ensemble
- * per la stessa località, senza cambiare lo schema.
+ * è es. "forecast:best_match", così più modelli, ensemble e dataset accessori convivono
+ * per la stessa località senza cambiare lo schema.
  */
 @Entity(
     tableName = "forecast_cache",
