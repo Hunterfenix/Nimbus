@@ -33,7 +33,9 @@ and /e/OS.
 - **Home-screen widgets**: compact, hourly and radar.
 - **Wearables**: forecasts can be sent to watches and fitness bands through
   [Gadgetbridge](https://gadgetbridge.org/).
-- **Languages**: English and Italian, with a per-app language setting on Android 13+.
+- **Languages**: English and Italian. Nimbus follows the phone's languages automatically (falling
+  back to English) and the language can be changed in Settings; on Android 13+ this is the
+  system's per-app language, also available in Android's app settings.
 - **Theme**: Material 3 with dynamic colors on Android 12+. Chart series use a fixed,
   colorblind-safe palette so they stay readable with any wallpaper or device theme.
 
@@ -73,6 +75,7 @@ cell is stored in the database and sent in requests.
 :feature:locations   search (geocoding), add, reorder, delete, location mode
 :feature:radar       MapLibre radar map with OSM tiles, animation, opacity, selectable sources
 :feature:activities  activity profiles (astronomy, fishing/hunting, garden, solar PV)
+:feature:settings    settings screen (language, appearance, location, notifications, devices, about)
 :widget              Glance widgets (compact, hourly, radar), WorkManager workers, alert notifications, Gadgetbridge
 build-logic          shared Gradle convention plugins (android.application/library/compose, jvm.library)
 ```

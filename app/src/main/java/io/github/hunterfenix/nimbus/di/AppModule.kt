@@ -53,6 +53,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
+import io.github.hunterfenix.nimbus.core.ui.locale.AppLocales
 
 /** Rete e fonti dati: un solo HttpClient condiviso da tutte le fonti. */
 val networkModule = module {
@@ -119,7 +120,8 @@ val dataModule = module {
     single { AirQualityRepository(get(), get()) }
     single { ActivityRepository(get(), get(), get()) }
     // Confini regionali caricati solo al primo uso (lazy): ~130 KB di JSON, non all'avvio.
-    single { AlertRepository(get(), { RegionData.load(androidContext()) }, get()) }
+    // Lingua delle allerte = lingua mostrata dall'app (MeteoAlarm Italia fornisce it ed en).
+    single { AlertRepository(get(), { RegionData.load(androidContext()) }, get(), language = { AppLocales.resolve(androidContext().resources).language }) }
     single<BackgroundScheduler> { WorkBackgroundScheduler(androidContext()) }
     single { GadgetbridgeSync(androidContext(), get(), get(), get(), get(), get(), get()) }
     single<WeatherExporter> { get<GadgetbridgeSync>() }

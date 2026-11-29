@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_title">Impostazioni</string>
+    <string name="settings_back">Indietro</string>
+    <string name="settings_cancel">Annulla</string>
+    <string name="settings_section_general">Generali</string>
+    <string name="settings_language">Lingua</string>
+    <string name="settings_language_system">Lingua del telefono</string>
+</resources>

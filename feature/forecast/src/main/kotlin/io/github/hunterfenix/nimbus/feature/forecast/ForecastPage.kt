@@ -25,7 +25,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
@@ -35,6 +34,7 @@ import io.github.hunterfenix.nimbus.core.model.UnitPreferences
 import io.github.hunterfenix.nimbus.core.ui.format.WeatherFormatter
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
+import io.github.hunterfenix.nimbus.core.ui.locale.rememberAppLocale
 
 @Composable
 fun ForecastPage(
@@ -75,7 +75,7 @@ fun ForecastContent(
     onAlertNotifications: (Boolean) -> Unit = {},
     extraCard: @Composable () -> Unit = {},
 ) {
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = rememberAppLocale()
     val fmt = remember(locale, units) { WeatherFormatter(units, locale) }
     val data = ui.data
     val forecast = data.forecast

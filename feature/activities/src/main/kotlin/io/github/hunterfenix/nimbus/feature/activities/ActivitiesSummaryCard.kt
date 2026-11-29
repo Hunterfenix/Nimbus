@@ -11,7 +11,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -22,6 +21,7 @@ import io.github.hunterfenix.nimbus.core.domain.activities.GardenProfile
 import java.util.Locale
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
+import io.github.hunterfenix.nimbus.core.ui.locale.rememberAppLocale
 
 /**
  * Riassunto dei profili sulla pagina previsioni: una riga per attività, tocco = scheda.
@@ -39,7 +39,7 @@ fun ActivitiesSummaryCard(locationId: Long, isActive: Boolean, onOpen: (tab: Int
     val r = ui.reports ?: return
     val zone = ui.repo?.data?.zone ?: return
     val today = ui.now.atZone(zone).toLocalDate()
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = rememberAppLocale()
 
     val astro = r.nights.firstOrNull()?.let { n ->
         val verdict = stringResource(if (n.good) R.string.astro_good else if ((n.score ?: 0) >= 40) R.string.astro_meh else R.string.astro_bad)

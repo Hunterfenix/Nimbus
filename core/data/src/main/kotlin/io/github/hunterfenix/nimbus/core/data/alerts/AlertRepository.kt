@@ -60,22 +60,25 @@ class AlertRepository(
     private val regions by lazy(regionLoader)
     private val lock = Mutex()
     private var summaries: Pair<List<AlertSummary>, Instant>? = null
-    private val details = ConcurrentHashMap<String, WeatherAlert>()
+    /** Dettagli per (lingua, id): cambiando lingua dell'app le allerte si riscaricano nella nuova. */
+    private val details = ConcurrentHashMap<Pair<String, String>, WeatherAlert>()
 
     fun regionOf(p: GeoPoint): AlertRegion? = regions.locate(p)
 
     suspend fun alertsFor(p: GeoPoint, force: Boolean = false): AlertsResult {
         val region = regionOf(p) ?: return AlertsResult(null, emptyList()) // fuori Italia: niente MeteoAlarm IT
         val now = clock.instant()
+        val lang = language()
         val list = try {
             summaries(force)
         } catch (e: WeatherSourceException) {
-            return AlertsResult(region, details.values.filter { it.region == region && it.isActiveOrUpcoming(now) }, e.error)
+            val cached = details.filterKeys { it.first == lang }.values
+            return AlertsResult(region, cached.filter { it.region == region && it.isActiveOrUpcoming(now) }, e.error)
         }
         val mine = list.filter { it.region.emmaId == region.emmaId && it.expires > now }
         val alerts = mine.mapNotNull { s ->
-            details[s.id] ?: try {
-                source.fetchDetail(s, language()).also { details[s.id] = it }
+            details[lang to s.id] ?: try {
+                source.fetchDetail(s, lang).also { details[lang to s.id] = it }
             } catch (e: CancellationException) {
                 throw e
             } catch (_: WeatherSourceException) {

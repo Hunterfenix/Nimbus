@@ -40,7 +40,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -61,6 +60,7 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 import io.github.hunterfenix.nimbus.core.ui.R as UiR
+import io.github.hunterfenix.nimbus.core.ui.locale.rememberAppLocale
 
 val radarFeatureModule = module {
     viewModelOf(::RadarViewModel)
@@ -116,7 +116,7 @@ private fun ControlPanel(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = rememberAppLocale()
     val fmt = remember(locale) { WeatherFormatter(locale = locale) }
     val context = LocalContext.current
     val frames = state.timeline?.frames.orEmpty()

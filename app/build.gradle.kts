@@ -134,6 +134,7 @@ dependencies {
     implementation(projects.widget)
     implementation(projects.feature.radar)
     implementation(projects.feature.activities)
+    implementation(projects.feature.settings)
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

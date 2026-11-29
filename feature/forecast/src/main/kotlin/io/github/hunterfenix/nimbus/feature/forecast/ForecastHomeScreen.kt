@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.foundation.layout.Spacer
@@ -66,6 +67,7 @@ fun ForecastHomeScreen(
     onOpenLocations: () -> Unit,
     onOpenCompare: (Long) -> Unit = {},
     onOpenRadar: (Long?) -> Unit = {},
+    onOpenSettings: () -> Unit = {},
     /** Scheda extra per pagina (i profili attività, da un altro modulo feature). */
     extraCard: @Composable (locationId: Long, isActive: Boolean) -> Unit = { _, _ -> },
     viewModel: HomeViewModel = koinViewModel(),
@@ -96,7 +98,7 @@ fun ForecastHomeScreen(
             onUseLocation = { requestMode(LocationMode.Approximate) },
             onSearch = onOpenLocations,
         )
-        else -> LocationsPager(list, targetLocationId, status, mode ?: LocationMode.Off, onOpenLocations, onOpenCompare, onOpenRadar, extraCard)
+        else -> LocationsPager(list, targetLocationId, status, mode ?: LocationMode.Off, onOpenLocations, onOpenCompare, onOpenRadar, onOpenSettings, extraCard)
     }
 }
 
@@ -119,6 +121,7 @@ private fun LocationsPager(
     onOpenLocations: () -> Unit,
     onOpenCompare: (Long) -> Unit,
     onOpenRadar: (Long?) -> Unit,
+    onOpenSettings: () -> Unit,
     extraCard: @Composable (Long, Boolean) -> Unit,
 ) {
     val pager = rememberPagerState { list.size }
@@ -156,6 +159,9 @@ private fun LocationsPager(
                     }
                     IconButton(onClick = onOpenLocations) {
                         Icon(Icons.AutoMirrored.Filled.List, stringResource(R.string.action_locations))
+                    }
+                    IconButton(onClick = onOpenSettings) {
+                        Icon(Icons.Filled.Settings, stringResource(R.string.action_settings))
                     }
                 },
             )

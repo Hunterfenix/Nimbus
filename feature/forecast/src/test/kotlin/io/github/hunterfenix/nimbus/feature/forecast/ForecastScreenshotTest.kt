@@ -3,6 +3,7 @@ package io.github.hunterfenix.nimbus.feature.forecast
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
@@ -131,6 +132,19 @@ class ForecastScreenshotTest {
             compose.onAllNodesWithText(tab).onFirst().performScrollTo().performClick()
             assertEquals(initial, tilesTop(), 0.5f, "content below the chart moved after selecting $tab")
         }
+    }
+
+    /**
+     * Telefono in una lingua non tradotta (francese): l'app è in inglese e anche date e numeri
+     * seguono l'inglese, non il francese (niente "lun." accanto a testo inglese).
+     */
+    @Test
+    @Config(sdk = [36], qualifiers = "fr-rFR-w412dp-h2400dp-xxhdpi")
+    fun unsupportedPhoneLanguageFallsBackToEnglish() {
+        render(loaded, ThemeMode.Light)
+        compose.onNodeWithText("Updated 5 min ago").assertExists()
+        compose.onAllNodesWithText("Mon", substring = true, useUnmergedTree = true).onFirst().assertExists() // giorno della settimana in inglese
+        compose.onAllNodesWithText("lun.", substring = true, useUnmergedTree = true).assertCountEquals(0)
     }
 
     @Test fun offlineWithStaleCache() {

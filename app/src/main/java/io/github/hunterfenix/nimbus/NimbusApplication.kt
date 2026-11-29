@@ -1,6 +1,8 @@
 package io.github.hunterfenix.nimbus
 
 import android.app.Application
+import android.content.Context
+import io.github.hunterfenix.nimbus.core.ui.locale.AppLocales
 import io.github.hunterfenix.nimbus.di.appModule
 import io.github.hunterfenix.nimbus.widget.ForecastRefreshWork
 import org.koin.android.ext.koin.androidContext
@@ -13,6 +15,12 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class NimbusApplication : Application() {
+    // Lingua scelta nell'app su Android < 13: vale anche per widget e notifiche, che usano
+    // il Context dell'applicazione. Da Android 13 la applica il sistema.
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(AppLocales.wrap(base))
+    }
+
     override fun onCreate() {
         super.onCreate()
         // Koin costruisce il grafo delle dipendenze a runtime, in modo lazy: le `single`

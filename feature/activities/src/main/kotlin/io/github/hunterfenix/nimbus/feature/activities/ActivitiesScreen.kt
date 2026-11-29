@@ -41,7 +41,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -74,6 +73,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
+import io.github.hunterfenix.nimbus.core.ui.locale.rememberAppLocale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -123,7 +123,7 @@ internal fun tabLabel(t: ActivityTab) = when (t) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActivitiesContent(ui: ActivitiesUiState, tab: ActivityTab, onRefresh: () -> Unit, onPv: (PvSystem) -> Unit, modifier: Modifier = Modifier) {
-    val locale = LocalConfiguration.current.locales[0]
+    val locale = rememberAppLocale()
     val fmt = remember(locale) { WeatherFormatter(UnitPreferences(), locale) }
     val repo = ui.repo
     val data = repo?.data

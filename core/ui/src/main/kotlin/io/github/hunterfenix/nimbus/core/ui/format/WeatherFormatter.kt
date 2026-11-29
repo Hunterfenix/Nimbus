@@ -29,6 +29,12 @@ class WeatherFormatter(
         minimumFractionDigits = 0
         maximumFractionDigits = 1
     }
+    // Per gli assi dei grafici: niente separatore delle migliaia ("1015", non "1.015").
+    private val axisFormat = NumberFormat.getNumberInstance(locale).apply {
+        minimumFractionDigits = 0
+        maximumFractionDigits = 1
+        isGroupingUsed = false
+    }
     private val timeFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
 
     fun temperature(c: Double?): String =
@@ -64,6 +70,9 @@ class WeatherFormatter(
             PressureUnit.MillimetersOfMercury -> "${v.roundToInt()} mmHg"
         }
     } ?: DASH
+
+    /** Numero per gli assi: intero se tondo, altrimenti un decimale, col separatore della lingua. */
+    fun axisNumber(v: Double): String = axisFormat.format(v)
 
     fun percent(p: Double?): String = p?.let { "${it.roundToInt()}%" } ?: DASH
 

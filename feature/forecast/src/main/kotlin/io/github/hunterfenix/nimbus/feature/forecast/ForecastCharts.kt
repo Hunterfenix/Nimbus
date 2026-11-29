@@ -32,7 +32,6 @@ import io.github.hunterfenix.nimbus.core.ui.chart.TimeSeriesChart
 import io.github.hunterfenix.nimbus.core.ui.format.WeatherFormatter
 import java.time.Instant
 import java.time.ZoneId
-import java.util.Locale
 import kotlin.math.roundToInt
 
 private enum class ChartTab(val label: Int) {
@@ -43,9 +42,6 @@ private enum class ChartTab(val label: Int) {
     Pressure(R.string.chart_pressure),
     Humidity(R.string.chart_humidity),
 }
-
-private fun axisNumber(v: Double): String =
-    if (v % 1.0 == 0.0) v.roundToInt().toString() else String.format(Locale.getDefault(), "%.1f", v)
 
 /**
  * Grafici delle prossime 48 h, uno alla volta (schede): un solo Canvas attivo invece di sei,
@@ -81,7 +77,7 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                         ChartLayer.Band(low, high, palette.series1.copy(alpha = 0.22f)),
                         ChartLayer.Line(temps, palette.series1),
                     ),
-                    left = AxisSpec(minSpan = 4.0, format = { "${axisNumber(it)}°" }),
+                    left = AxisSpec(minSpan = 4.0, format = { "${fmt.axisNumber(it)}°" }),
                     isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel,
                     contentDescription = stringResource(
                         R.string.chart_temperature_desc,
@@ -99,7 +95,7 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                         ChartLayer.Bars(mm, palette.series1),
                         ChartLayer.Line(prob, palette.series2, dashed = true, axis = Axis.Right),
                     ),
-                    left = AxisSpec(min = 0.0, minSpan = 2.0, format = { axisNumber(it) }),
+                    left = AxisSpec(min = 0.0, minSpan = 2.0, format = { fmt.axisNumber(it) }),
                     right = AxisSpec(min = 0.0, max = 100.0, format = { "${it.roundToInt()}%" }),
                     isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel,
                     contentDescription = stringResource(R.string.chart_precip_desc, fmt.precipitation(mm.filterNotNull().sum())),
@@ -115,7 +111,7 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                         ChartLayer.Line(speed, palette.series1),
                         ChartLayer.Arrows(hours.map { it.windDirection }, MaterialTheme.colorScheme.onSurfaceVariant),
                     ),
-                    left = AxisSpec(min = 0.0, minSpan = 20.0, format = { axisNumber(it) }),
+                    left = AxisSpec(min = 0.0, minSpan = 20.0, format = { fmt.axisNumber(it) }),
                     isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel,
                     contentDescription = stringResource(R.string.chart_wind_desc, fmt.windSpeed(gusts.filterNotNull().maxOrNull())),
                 )
@@ -138,7 +134,7 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                 TimeSeriesChart(
                     times, zone,
                     layers = listOf(ChartLayer.Line(p, palette.series1)),
-                    left = AxisSpec(minSpan = 10.0, format = { axisNumber(it) }),
+                    left = AxisSpec(minSpan = 10.0, format = { fmt.axisNumber(it) }),
                     isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel,
                     contentDescription = stringResource(R.string.chart_pressure_desc, fmt.pressure(p.firstOrNull()), fmt.pressure(p.lastOrNull())),
                 )
@@ -151,7 +147,7 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                         ChartLayer.Line(hours.map { it.dewPoint }, palette.series2, dotted = true),
                         ChartLayer.Line(hours.map { it.relativeHumidity }, palette.series3, dashed = true, axis = Axis.Right),
                     ),
-                    left = AxisSpec(minSpan = 4.0, format = { "${axisNumber(it)}°" }),
+                    left = AxisSpec(minSpan = 4.0, format = { "${fmt.axisNumber(it)}°" }),
                     right = AxisSpec(min = 0.0, max = 100.0, format = { "${it.roundToInt()}%" }),
                     isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel,
                     contentDescription = stringResource(R.string.chart_humidity_desc),
