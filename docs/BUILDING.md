@@ -175,6 +175,40 @@ NIMBUS_KEY_ALIAS=nimbus
 NIMBUS_KEY_PASSWORD=…
 ```
 
+## Automated releases
+
+Pushing a tag such as `v0.8.0` runs `.github/workflows/release.yml`. The workflow:
+
+1. checks that the tag matches `appVersionName` in `app/build.gradle.kts`;
+2. runs the unit tests and builds the release APKs, signed with the repository's key;
+3. publishes a GitHub Release with the APKs, a `SHA256SUMS.txt` file and generated release notes.
+
+One-time setup, in the repository's **Settings → Secrets and variables → Actions**:
+
+| Secret | Value |
+|---|---|
+| `KEYSTORE_BASE64` | the keystore file, Base64-encoded |
+| `KEYSTORE_PASSWORD` | the keystore password |
+| `KEY_ALIAS` | the key alias |
+| `KEY_PASSWORD` | the key password |
+
+To encode the keystore:
+
+```
+base64 -w0 nimbus-release.jks                                                # Linux
+base64 -i nimbus-release.jks                                                 # macOS
+[Convert]::ToBase64String([IO.File]::ReadAllBytes("nimbus-release.jks"))     # Windows PowerShell
+```
+
+If any secret is missing the workflow stops before building, so an APK signed with a debug key is
+never published. Keep a safe backup of the keystore: without it, no future update can be installed
+over the published versions.
+
+To publish a release:
+
+1. increase `versionCode` and set `appVersionName` in `app/build.gradle.kts`, then commit;
+2. tag and push: `git tag v0.8.0` and `git push origin v0.8.0`.
+
 ## Tests
 
 ```
