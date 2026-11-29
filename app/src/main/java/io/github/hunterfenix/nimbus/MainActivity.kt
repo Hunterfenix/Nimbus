@@ -8,8 +8,12 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hunterfenix.nimbus.core.data.settings.SettingsRepository
 import io.github.hunterfenix.nimbus.core.model.ThemeMode
@@ -60,7 +64,11 @@ class MainActivity : ComponentActivity() {
                 onDispose { }
             }
             NimbusTheme(themeMode = appearance.theme, dynamicColor = appearance.dynamicColor) {
-                NimbusNavigation(openRadar = openRadar)
+                // Surface alla radice: fondo e colore del testo del tema per ogni schermata,
+                // anche per quelle che non usano uno Scaffold.
+                Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                    NimbusNavigation(openRadar = openRadar)
+                }
             }
         }
     }

@@ -153,6 +153,19 @@ class ForecastScreenshotTest {
         compose.onAllNodesWithText("lun.", substring = true, useUnmergedTree = true).assertCountEquals(0)
     }
 
+    /** Primo avvio nel tema scuro: il testo deve essere chiaro, non nero sul fondo scuro. */
+    @Test
+    @Config(sdk = [36], qualifiers = "en-rUS-w412dp-h900dp-xxhdpi")
+    fun firstLaunchDark() {
+        compose.setContent {
+            NimbusTheme(themeMode = ThemeMode.Dark, dynamicColor = false) {
+                EmptyHome(locating = false, message = null, showSettings = false, onUseLocation = {}, onSearch = {})
+            }
+        }
+        compose.onNodeWithText("No locations yet").assertExists()
+        compose.onRoot().captureRoboImage("src/test/screenshots/first_launch_en_dark.png")
+    }
+
     @Test fun offlineWithStaleCache() {
         render(loaded.copy(fetchedAt = now.minusSeconds(5 * 3600), error = SourceError.Network), ThemeMode.Light)
         compose.onNodeWithText("Offline: mostro l’ultima previsione scaricata").assertExists()
