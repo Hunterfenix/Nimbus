@@ -75,7 +75,10 @@ object OpenMeteoForecastParser {
     }
 
     private fun parseCurrent(obj: JsonObject, suffix: String): CurrentConditions {
-        fun d(name: String) = obj.double(name + suffix)
+        // Verificato sull'API reale (2026-11-29): con più modelli `hourly`, `daily` e
+        // `minutely_15` hanno il suffisso del modello, ma `current` NO. Si prova prima il
+        // nome con suffisso e poi quello semplice.
+        fun d(name: String) = obj.double(name + suffix) ?: obj.double(name)
         return CurrentConditions(
             time = Instant.ofEpochSecond(obj["time"]!!.jsonPrimitive.longOrNull!!),
             temperature = d("temperature_2m"),
