@@ -13,6 +13,10 @@ Codice di terze parti copiato o adattato
     stesso autore di Nimbus, rilicenziati qui sotto GPL-3.0-or-later. Gli algoritmi sono quelli
     di J. Meeus, "Astronomical Algorithms" (2ª ed., 1998), in forma ridotta.
 
+Integrazione Gadgetbridge (widget/.../gadgetbridge/): scritta da zero; da Gadgetbridge
+(AGPL-3.0, codeberg.org/Freeyourgadget/Gadgetbridge) si usa solo il formato pubblico del
+broadcast ACTION_GENERIC_WEATHER (nomi delle chiavi JSON e unità), nessun codice.
+
 Nessun codice di Cirrus / omweather (GPL-3.0) o Breezy Weather (LGPL-3.0) è stato copiato
 finora; se succederà sarà elencato qui (file, progetto, commit, licenza) e indicato nel sorgente.
 

@@ -76,6 +76,16 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[NOTIFIED_ALERTS] = (it[NOTIFIED_ALERTS].orEmpty() intersect keep) + ids }
     }
 
+    /**
+     * Invio del meteo a Gadgetbridge (broadcast locale, nessun server): opt-in, perché passa
+     * coordinate e previsioni a un'altra app.
+     */
+    val gadgetbridge: Flow<Boolean> = store.data.map { it[GADGETBRIDGE] ?: false }
+
+    suspend fun setGadgetbridge(enabled: Boolean) {
+        store.edit { it[GADGETBRIDGE] = enabled }
+    }
+
     /** Impianto fotovoltaico per la stima di produzione (profilo "Fotovoltaico"). */
     val pvSystem: Flow<PvSystem> = store.data.map { prefs ->
         val d = PvSystem()
@@ -97,6 +107,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     }
 
     private companion object {
+        val GADGETBRIDGE = booleanPreferencesKey("gadgetbridge")
         val PV_KWP = floatPreferencesKey("pv_kwp")
         val PV_TILT = floatPreferencesKey("pv_tilt")
         val PV_AZIMUTH = floatPreferencesKey("pv_azimuth")

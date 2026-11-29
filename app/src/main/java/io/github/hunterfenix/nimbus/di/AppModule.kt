@@ -37,6 +37,9 @@ import io.github.hunterfenix.nimbus.core.source.openmeteo.OpenMeteoGeocodingSour
 import io.github.hunterfenix.nimbus.feature.forecast.forecastFeatureModule
 import io.github.hunterfenix.nimbus.feature.locations.locationsFeatureModule
 import io.github.hunterfenix.nimbus.widget.WidgetUpdater
+import io.github.hunterfenix.nimbus.widget.gadgetbridge.GadgetbridgeSync
+import io.github.hunterfenix.nimbus.core.data.export.WeatherExporter
+import io.github.hunterfenix.nimbus.core.data.repository.ForecastUpdateListener
 import io.github.hunterfenix.nimbus.core.data.repository.RadarRepository
 import io.github.hunterfenix.nimbus.core.model.RadarProvider
 import io.github.hunterfenix.nimbus.core.source.radar.DpcRadarSource
@@ -97,7 +100,16 @@ val dataModule = module {
     single {
         ForecastRepository(
             get(), get(), get(), get(), get(),
-            listener = WidgetUpdater.listener(androidContext()),
+            listener = run {
+                val widgets = WidgetUpdater.listener(androidContext())
+                val koin = getKoin()
+                // GadgetbridgeSync si risolve al momento della chiamata, non qui: dipende a sua
+                // volta da ForecastRepository (dipendenza circolare altrimenti).
+                ForecastUpdateListener { id ->
+                    widgets.onForecastUpdated(id)
+                    koin.get<GadgetbridgeSync>().schedule()
+                }
+            },
             ensembleSource = get(),
             cache = get(),
         )
@@ -108,6 +120,8 @@ val dataModule = module {
     // Confini regionali caricati solo al primo uso (lazy): ~130 KB di JSON, non all'avvio.
     single { AlertRepository(get(), { RegionData.load(androidContext()) }, get()) }
     single<BackgroundScheduler> { WorkBackgroundScheduler(androidContext()) }
+    single { GadgetbridgeSync(androidContext(), get(), get(), get(), get(), get(), get()) }
+    single<WeatherExporter> { get<GadgetbridgeSync>() }
     single { ModelRunRepository(get(), get()) }
     single { SettingsRepository(androidContext()) }
     single<DeviceLocationProvider> { AndroidDeviceLocationProvider(androidContext()) }

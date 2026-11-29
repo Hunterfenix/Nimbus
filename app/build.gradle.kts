@@ -9,8 +9,8 @@ android {
 
     defaultConfig {
         applicationId = "io.github.hunterfenix.nimbus"
-        versionCode = 11
-        versionName = "0.7.0"
+        versionCode = 12
+        versionName = "0.7.1"
     }
 
     buildTypes {

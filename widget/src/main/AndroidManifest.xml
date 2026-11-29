@@ -5,6 +5,17 @@
     <!-- Notifiche delle allerte (Android 13+): richiesto a runtime solo quando l'utente le attiva. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Visibilità dei pacchetti (Android 11+): solo le varianti di Gadgetbridge, niente
+         QUERY_ALL_PACKAGES. Serve per sapere se è installato e per consegnargli il broadcast. -->
+    <queries>
+        <package android:name="nodomain.freeyourgadget.gadgetbridge" />
+        <package android:name="nodomain.freeyourgadget.gadgetbridge.nightly" />
+        <package android:name="nodomain.freeyourgadget.gadgetbridge.nightly_nopebble" />
+        <package android:name="com.espruino.gadgetbridge.banglejs" />
+        <package android:name="com.espruino.gadgetbridge.banglejs.nightly" />
+        <package android:name="com.espruino.gadgetbridge.banglejs.nightly_nopebble" />
+    </queries>
+
     <application>
         <receiver
             android:name=".CompactWeatherWidgetReceiver"

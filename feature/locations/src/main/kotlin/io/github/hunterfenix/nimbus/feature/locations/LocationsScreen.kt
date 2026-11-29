@@ -47,6 +47,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.foundation.text.KeyboardOptions
@@ -73,6 +74,11 @@ fun LocationsScreen(
     val denied by viewModel.permissionDenied.collectAsStateWithLifecycle()
     val requestMode = rememberLocationModeRequest(viewModel::onLocationModeChosen)
     var pendingDelete by remember { mutableStateOf<SavedLocation?>(null) }
+    val gadgetbridge by viewModel.gadgetbridge.collectAsStateWithLifecycle()
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        viewModel.checkGadgetbridge()
+        onPauseOrDispose { }
+    }
 
     Scaffold(
         topBar = {
@@ -119,6 +125,10 @@ fun LocationsScreen(
                     onSelect = requestMode,
                     onOpen = { device?.let { onLocationSelected(it.id) } },
                 )
+                // Solo se Gadgetbridge è installato (o l'invio era già attivo): niente rumore per gli altri.
+                if (gadgetbridge.available || gadgetbridge.enabled) {
+                    GadgetbridgeCard(gadgetbridge, viewModel::setGadgetbridge, viewModel::sendGadgetbridgeNow)
+                }
                 SavedList(
                     saved = saved?.filterNot { it.isDeviceLocation },
                     onOpen = onLocationSelected,
@@ -248,6 +258,43 @@ private fun DeviceLocationCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun GadgetbridgeCard(ui: LocationsViewModel.GadgetbridgeUi, onToggle: (Boolean) -> Unit, onSend: () -> Unit) {
+    Card(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)) {
+        Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.gadgetbridge_title), style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        stringResource(
+                            when {
+                                !ui.available -> R.string.gadgetbridge_missing
+                                ui.enabled -> R.string.gadgetbridge_on
+                                else -> R.string.gadgetbridge_off
+                            },
+                        ),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                androidx.compose.material3.Switch(checked = ui.enabled, onCheckedChange = onToggle, enabled = ui.available || ui.enabled)
+            }
+            if (ui.enabled && ui.available) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    ui.lastSent?.let {
+                        Text(
+                            if (it > 0) pluralStringResource(R.plurals.gadgetbridge_sent, it, it) else stringResource(R.string.gadgetbridge_nothing),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f),
+                        )
+                    } ?: Box(Modifier.weight(1f))
+                    TextButton(onClick = onSend) { Text(stringResource(R.string.gadgetbridge_send_now)) }
+                }
             }
         }
     }

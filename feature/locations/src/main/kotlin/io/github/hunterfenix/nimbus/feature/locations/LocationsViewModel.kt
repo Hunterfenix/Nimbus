@@ -13,6 +13,10 @@ import io.github.hunterfenix.nimbus.core.source.WeatherSourceException
 import java.util.Locale
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import io.github.hunterfenix.nimbus.core.data.export.WeatherExporter
+import io.github.hunterfenix.nimbus.core.data.settings.SettingsRepository
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -38,7 +42,34 @@ class LocationsViewModel(
     private val repository: LocationRepository,
     private val deviceLocation: DeviceLocationController,
     private val language: () -> String = { Locale.getDefault().language },
+    private val settings: SettingsRepository? = null,
+    private val exporter: WeatherExporter = WeatherExporter.None,
 ) : ViewModel() {
+
+    // --- Gadgetbridge
+    data class GadgetbridgeUi(val available: Boolean = false, val enabled: Boolean = false, val lastSent: Int? = null)
+
+    private val gbAvailable = MutableStateFlow(false)
+    private val gbLastSent = MutableStateFlow<Int?>(null)
+    val gadgetbridge: StateFlow<GadgetbridgeUi> = combine(gbAvailable, settings?.gadgetbridge ?: flowOf(false), gbLastSent) { a, e, l ->
+        GadgetbridgeUi(a, e, l)
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), GadgetbridgeUi())
+
+    /** Da richiamare a ogni ritorno sulla schermata: Gadgetbridge può essere stato installato nel frattempo. */
+    fun checkGadgetbridge() {
+        gbAvailable.value = exporter.isAvailable()
+    }
+
+    fun setGadgetbridge(enabled: Boolean) {
+        viewModelScope.launch {
+            settings?.setGadgetbridge(enabled)
+            if (enabled) gbLastSent.value = exporter.sendNow()
+        }
+    }
+
+    fun sendGadgetbridgeNow() {
+        viewModelScope.launch { gbLastSent.value = exporter.sendNow() }
+    }
 
     val locationMode: StateFlow<LocationMode> = deviceLocation.mode
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LocationMode.Off)

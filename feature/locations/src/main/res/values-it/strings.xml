@@ -18,4 +18,14 @@
     <string name="action_move_up">Sposta %1$s in su</string>
     <string name="action_move_down">Sposta %1$s in giù</string>
     <string name="geocoding_attribution">Ricerca: Open-Meteo Geocoding API, dati © GeoNames (CC BY 4.0). Viene inviato solo il testo che scrivi.</string>
+    <string name="gadgetbridge_title">Gadgetbridge</string>
+    <string name="gadgetbridge_on">Il meteo viene inviato all\'orologio a ogni aggiornamento.</string>
+    <string name="gadgetbridge_off">Invia il meteo delle tue località a Gadgetbridge (in locale, senza internet).</string>
+    <string name="gadgetbridge_missing">Gadgetbridge non è installato.</string>
+    <string name="gadgetbridge_send_now">Invia ora</string>
+    <string name="gadgetbridge_nothing">Ancora nessuna previsione da inviare.</string>
+    <plurals name="gadgetbridge_sent">
+        <item quantity="one">Inviato: %d località</item>
+        <item quantity="other">Inviato: %d località</item>
+    </plurals>
 </resources>

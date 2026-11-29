@@ -17,4 +17,6 @@ dependencies {
     implementation(libs.androidx.work.runtime.ktx)
     implementation(platform(libs.koin.bom))
     implementation(libs.koin.android)
+    implementation(libs.kotlinx.serialization.json) // JSON per Gadgetbridge
+
 }
