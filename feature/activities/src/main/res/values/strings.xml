@@ -64,6 +64,8 @@
     <string name="outdoor_wind_now">Now</string>
     <string name="outdoor_gusts">gusts</string>
     <string name="outdoor_legend_wind">wind</string>
+    <string name="chart_value_pressure">pressure</string>
+    <string name="chart_value_power">power</string>
     <string name="outdoor_gust_max12">Max gust, next 12 h</string>
     <string name="outdoor_wind_chart">Wind (solid) and gusts (dashed), next 24 h</string>
     <string name="outdoor_sun_rain">Sun and rain</string>

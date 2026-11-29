@@ -226,9 +226,21 @@ internal fun AirQualityCard(air: AirQualityForecast, now: Instant, fmt: WeatherF
 
         val chartHours = hourly.drop(start).take(48)
         if (chartHours.size > 2) {
+            // Nel riquadro del tocco: "AQI: 38 (discreta)".
+            val levelLabels = AqiLevel.entries.associateWith { aqiLabel(it) }
             TimeSeriesChart(
                 chartHours.map { it.time }, air.zone,
-                layers = listOf(ChartLayer.Line(chartHours.map { it.europeanAqi }, chartPalette().series1)),
+                layers = listOf(
+                    ChartLayer.Line(
+                        chartHours.map { it.europeanAqi }, chartPalette().series1,
+                        name = stringResource(R.string.tooltip_aqi),
+                        format = { v ->
+                            val level = AirQualityScale.level(v, Pollutant.Aqi)
+                            v.roundToInt().toString() + (level?.let { " (" + levelLabels.getValue(it) + ")" } ?: "")
+                        },
+                    ),
+                ),
+                tooltipTime = { fmt.dayTime(it, air.zone) },
                 left = AxisSpec(min = 0.0, minSpan = 40.0, format = { it.roundToInt().toString() }),
                 now = now, height = 120.dp,
                 hourLabel = { fmt.hourShort(it, air.zone) },

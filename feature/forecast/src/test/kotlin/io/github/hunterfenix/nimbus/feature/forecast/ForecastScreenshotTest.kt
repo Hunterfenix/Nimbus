@@ -4,7 +4,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.click
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
@@ -111,6 +114,9 @@ class ForecastScreenshotTest {
         compose.onAllNodesWithText("Humidity").onFirst().performScrollTo().performClick()
         compose.onNodeWithText("dew point").assertExists()
         compose.onRoot().captureRoboImage("src/test/screenshots/charts_en_humidity_$name.png")
+        // Dito sul grafico: riquadro con ora e valori.
+        compose.onNode(hasContentDescription("Temperature, dew point", substring = true)).performTouchInput { click(percentOffset(0.35f, 0.5f)) }
+        compose.onRoot().captureRoboImage("src/test/screenshots/charts_en_humidity_touch_$name.png")
     }
 
     @Test

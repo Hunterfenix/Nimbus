@@ -16,9 +16,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import io.github.hunterfenix.nimbus.core.domain.units.UnitConverter
 import io.github.hunterfenix.nimbus.core.model.EnsembleSummary
 import io.github.hunterfenix.nimbus.core.model.HourlyPoint
 import io.github.hunterfenix.nimbus.core.ui.chart.Axis
@@ -33,6 +35,7 @@ import io.github.hunterfenix.nimbus.core.ui.format.WeatherFormatter
 import java.time.Instant
 import java.time.ZoneId
 import kotlin.math.roundToInt
+import io.github.hunterfenix.nimbus.core.ui.R as UiR
 
 private enum class ChartTab(val label: Int) {
     Temperature(R.string.chart_temperature),
@@ -65,6 +68,8 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
         }
         val hourLabel = { t: Instant -> fmt.hourShort(t, zone) }
         val dayLabel = { t: Instant -> fmt.weekdayShort(t.atZone(zone).toLocalDate()) }
+        val tooltipTime = { t: Instant -> fmt.dayTime(t, zone) }
+        val compass = stringArrayResource(UiR.array.compass_16)
 
         when (tab) {
             ChartTab.Temperature -> {
@@ -74,11 +79,17 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                 TimeSeriesChart(
                     times, zone,
                     layers = listOf(
-                        ChartLayer.Band(low, high, palette.series1.copy(alpha = 0.22f)),
-                        ChartLayer.Line(temps, palette.series1),
+                        ChartLayer.Band(
+                            low, high, palette.series1.copy(alpha = 0.22f),
+                            name = stringResource(R.string.tooltip_range), format = { fmt.temperature(it) },
+                        ),
+                        ChartLayer.Line(
+                            temps, palette.series1,
+                            name = stringResource(R.string.legend_temperature), format = { fmt.temperature(it) },
+                        ),
                     ),
                     left = AxisSpec(minSpan = 4.0, format = { "${fmt.axisNumber(it)}°" }),
-                    isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel,
+                    isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel, tooltipTime = tooltipTime,
                     contentDescription = stringResource(
                         R.string.chart_temperature_desc,
                         fmt.temperature(temps.filterNotNull().minOrNull()), fmt.temperature(temps.filterNotNull().maxOrNull()),
@@ -92,12 +103,18 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                 TimeSeriesChart(
                     times, zone,
                     layers = listOf(
-                        ChartLayer.Bars(mm, palette.series1),
-                        ChartLayer.Line(prob, palette.series2, dashed = true, axis = Axis.Right),
+                        ChartLayer.Bars(
+                            mm, palette.series1,
+                            name = stringResource(R.string.tooltip_precipitation), format = { fmt.precipitation(it) },
+                        ),
+                        ChartLayer.Line(
+                            prob, palette.series2, dashed = true, axis = Axis.Right,
+                            name = stringResource(R.string.legend_probability), format = { fmt.percent(it) },
+                        ),
                     ),
                     left = AxisSpec(min = 0.0, minSpan = 2.0, format = { fmt.axisNumber(it) }),
                     right = AxisSpec(min = 0.0, max = 100.0, format = { "${it.roundToInt()}%" }),
-                    isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel,
+                    isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel, tooltipTime = tooltipTime,
                     contentDescription = stringResource(R.string.chart_precip_desc, fmt.precipitation(mm.filterNotNull().sum())),
                 )
             }
@@ -107,12 +124,22 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                 TimeSeriesChart(
                     times, zone,
                     layers = listOf(
-                        ChartLayer.Line(gusts, palette.series2, dashed = true),
-                        ChartLayer.Line(speed, palette.series1),
-                        ChartLayer.Arrows(hours.map { it.windDirection }, MaterialTheme.colorScheme.onSurfaceVariant),
+                        ChartLayer.Line(
+                            speed, palette.series1,
+                            name = stringResource(R.string.legend_wind), format = { fmt.windSpeed(it) },
+                        ),
+                        ChartLayer.Line(
+                            gusts, palette.series2, dashed = true,
+                            name = stringResource(R.string.legend_gusts), format = { fmt.windSpeed(it) },
+                        ),
+                        ChartLayer.Arrows(
+                            hours.map { it.windDirection }, MaterialTheme.colorScheme.onSurfaceVariant,
+                            name = stringResource(R.string.tooltip_direction),
+                            format = { compass[UnitConverter.compassSector(it)] },
+                        ),
                     ),
                     left = AxisSpec(min = 0.0, minSpan = 20.0, format = { fmt.axisNumber(it) }),
-                    isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel,
+                    isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel, tooltipTime = tooltipTime,
                     contentDescription = stringResource(R.string.chart_wind_desc, fmt.windSpeed(gusts.filterNotNull().maxOrNull())),
                 )
             }
@@ -120,12 +147,21 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                 TimeSeriesChart(
                     times, zone,
                     layers = listOf(
-                        ChartLayer.Line(hours.map { it.cloudCoverHigh }, palette.series3, dotted = true),
-                        ChartLayer.Line(hours.map { it.cloudCoverMid }, palette.series2, dashed = true),
-                        ChartLayer.Line(hours.map { it.cloudCoverLow }, palette.series1, width = 2.5.dp),
+                        ChartLayer.Line(
+                            hours.map { it.cloudCoverLow }, palette.series1, width = 2.5.dp,
+                            name = stringResource(R.string.legend_low), format = { fmt.percent(it) },
+                        ),
+                        ChartLayer.Line(
+                            hours.map { it.cloudCoverMid }, palette.series2, dashed = true,
+                            name = stringResource(R.string.legend_mid), format = { fmt.percent(it) },
+                        ),
+                        ChartLayer.Line(
+                            hours.map { it.cloudCoverHigh }, palette.series3, dotted = true,
+                            name = stringResource(R.string.legend_high), format = { fmt.percent(it) },
+                        ),
                     ),
                     left = AxisSpec(min = 0.0, max = 100.0, format = { "${it.roundToInt()}%" }),
-                    isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel,
+                    isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel, tooltipTime = tooltipTime,
                     contentDescription = stringResource(R.string.chart_clouds_desc),
                 )
             }
@@ -133,9 +169,11 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                 val p = hours.map { it.pressureMsl }
                 TimeSeriesChart(
                     times, zone,
-                    layers = listOf(ChartLayer.Line(p, palette.series1)),
+                    layers = listOf(
+                        ChartLayer.Line(p, palette.series1, name = stringResource(R.string.tooltip_pressure), format = { fmt.pressure(it) }),
+                    ),
                     left = AxisSpec(minSpan = 10.0, format = { fmt.axisNumber(it) }),
-                    isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel,
+                    isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel, tooltipTime = tooltipTime,
                     contentDescription = stringResource(R.string.chart_pressure_desc, fmt.pressure(p.firstOrNull()), fmt.pressure(p.lastOrNull())),
                 )
             }
@@ -143,13 +181,22 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                 TimeSeriesChart(
                     times, zone,
                     layers = listOf(
-                        ChartLayer.Line(hours.map { it.temperature }, palette.series1),
-                        ChartLayer.Line(hours.map { it.dewPoint }, palette.series2, dotted = true),
-                        ChartLayer.Line(hours.map { it.relativeHumidity }, palette.series3, dashed = true, axis = Axis.Right),
+                        ChartLayer.Line(
+                            hours.map { it.temperature }, palette.series1,
+                            name = stringResource(R.string.legend_temperature), format = { fmt.temperature(it) },
+                        ),
+                        ChartLayer.Line(
+                            hours.map { it.dewPoint }, palette.series2, dotted = true,
+                            name = stringResource(R.string.legend_dew_point), format = { fmt.temperature(it) },
+                        ),
+                        ChartLayer.Line(
+                            hours.map { it.relativeHumidity }, palette.series3, dashed = true, axis = Axis.Right,
+                            name = stringResource(R.string.legend_humidity), format = { fmt.percent(it) },
+                        ),
                     ),
                     left = AxisSpec(minSpan = 4.0, format = { "${fmt.axisNumber(it)}°" }),
                     right = AxisSpec(min = 0.0, max = 100.0, format = { "${it.roundToInt()}%" }),
-                    isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel,
+                    isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel, tooltipTime = tooltipTime,
                     contentDescription = stringResource(R.string.chart_humidity_desc),
                 )
             }

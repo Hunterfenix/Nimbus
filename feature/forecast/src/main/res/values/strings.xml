@@ -85,6 +85,11 @@
     <string name="legend_temperature">temperature</string>
     <string name="legend_dew_point">dew point</string>
     <string name="legend_humidity">humidity</string>
+    <string name="tooltip_range">likely range</string>
+    <string name="tooltip_precipitation">precipitation</string>
+    <string name="tooltip_direction">direction</string>
+    <string name="tooltip_pressure">pressure</string>
+    <string name="tooltip_aqi">AQI</string>
     <string name="reliability_high">high reliability</string>
     <string name="reliability_medium">medium reliability</string>
     <string name="reliability_low">low reliability</string>

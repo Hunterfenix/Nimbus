@@ -64,6 +64,8 @@
     <string name="outdoor_wind_now">Adesso</string>
     <string name="outdoor_gusts">raffiche</string>
     <string name="outdoor_legend_wind">vento</string>
+    <string name="chart_value_pressure">pressione</string>
+    <string name="chart_value_power">potenza</string>
     <string name="outdoor_gust_max12">Raffica massima, prossime 12 h</string>
     <string name="outdoor_wind_chart">Vento (continuo) e raffiche (tratteggio), prossime 24 h</string>
     <string name="outdoor_sun_rain">Sole e pioggia</string>

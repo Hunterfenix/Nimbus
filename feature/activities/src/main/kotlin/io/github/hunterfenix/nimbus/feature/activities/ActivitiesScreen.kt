@@ -332,7 +332,13 @@ private fun LazyListScope.outdoorItems(r: OutdoorProfile.Report, zone: ZoneId, n
             if (w.size > 2) {
                 TimeSeriesChart(
                     w.map { it.time }, zone,
-                    listOf(ChartLayer.Line(w.map { it.pressureMsl }, chartPalette().series1)),
+                    listOf(
+                        ChartLayer.Line(
+                            w.map { it.pressureMsl }, chartPalette().series1,
+                            name = stringResource(R.string.chart_value_pressure), format = { fmt.pressure(it) },
+                        ),
+                    ),
+                    tooltipTime = { fmt.dayTime(it, zone) },
                     left = AxisSpec(minSpan = 8.0, format = { it.roundToInt().toString() }),
                     now = now, height = 150.dp,
                     hourLabel = { fmt.hourShort(it, zone) }, dayLabel = { fmt.weekdayShort(it.atZone(zone).toLocalDate()) },
@@ -352,13 +358,20 @@ private fun LazyListScope.outdoorItems(r: OutdoorProfile.Report, zone: ZoneId, n
                 TimeSeriesChart(
                     next.map { it.time }, zone,
                     listOf(
-                        ChartLayer.Line(next.map { it.windGusts }, palette.series2, dashed = true),
-                        ChartLayer.Line(next.map { it.windSpeed }, palette.series1),
+                        ChartLayer.Line(
+                            next.map { it.windSpeed }, palette.series1,
+                            name = stringResource(R.string.outdoor_legend_wind), format = { fmt.windSpeed(it) },
+                        ),
+                        ChartLayer.Line(
+                            next.map { it.windGusts }, palette.series2, dashed = true,
+                            name = stringResource(R.string.outdoor_gusts), format = { fmt.windSpeed(it) },
+                        ),
                         ChartLayer.Arrows(next.map { it.windDirection }, MaterialTheme.colorScheme.onSurfaceVariant),
                     ),
                     left = AxisSpec(min = 0.0, minSpan = 20.0, format = { it.roundToInt().toString() }),
                     height = 150.dp,
                     hourLabel = { fmt.hourShort(it, zone) }, dayLabel = { fmt.weekdayShort(it.atZone(zone).toLocalDate()) },
+                    tooltipTime = { fmt.dayTime(it, zone) },
                     contentDescription = stringResource(R.string.outdoor_wind_chart),
                 )
                 ChartLegend(
@@ -476,14 +489,23 @@ private fun LazyListScope.solarItems(
                 TimeSeriesChart(
                     todayHours.map { it.time }, zone,
                     listOf(
-                        ChartLayer.Bars(todayHours.map { h -> h.gti?.let { SolarProfile.power(it, h.temperature, pv) } }, palette.series1.copy(alpha = 0.75f)),
-                        ChartLayer.Line(todayHours.map { it.ghi }, palette.series2, dashed = true, axis = Axis.Right),
-                        ChartLayer.Line(todayHours.map { it.dni }, palette.series3, axis = Axis.Right),
+                        ChartLayer.Bars(
+                            todayHours.map { h -> h.gti?.let { SolarProfile.power(it, h.temperature, pv) } }, palette.series1.copy(alpha = 0.75f),
+                            name = stringResource(R.string.chart_value_power), format = { String.format(Locale.ROOT, "%.2f kW", it) },
+                        ),
+                        ChartLayer.Line(
+                            todayHours.map { it.ghi }, palette.series2, dashed = true, axis = Axis.Right,
+                            name = "GHI", format = { it.roundToInt().toString() + " W/m²" },
+                        ),
+                        ChartLayer.Line(
+                            todayHours.map { it.dni }, palette.series3, axis = Axis.Right,
+                            name = "DNI", format = { it.roundToInt().toString() + " W/m²" },
+                        ),
                     ),
                     left = AxisSpec(min = 0.0, minSpan = pv.peakKw / 2, format = { String.format(Locale.ROOT, "%.1f", it) }),
                     right = AxisSpec(min = 0.0, minSpan = 400.0, format = { it.roundToInt().toString() }),
                     now = now, height = 170.dp,
-                    hourLabel = { fmt.hourShort(it, zone) }, dayLabel = { "" },
+                    hourLabel = { fmt.hourShort(it, zone) }, dayLabel = { "" }, tooltipTime = { fmt.hour(it, zone) },
                     contentDescription = stringResource(R.string.solar_chart),
                 )
                 ChartLegend(

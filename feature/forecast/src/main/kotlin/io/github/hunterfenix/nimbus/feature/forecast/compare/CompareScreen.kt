@@ -154,19 +154,19 @@ fun CompareContent(state: CompareState, now: Instant, onRefresh: () -> Unit, mod
             }
             item { AgreementCard(state.agreement, fmt) }
             item {
-                CompareChart(stringResource(R.string.chart_temperature), series, zone, now, fmt, AxisSpec(minSpan = 4.0, format = { "${it.roundToInt()}°" })) { it.temperature }
+                CompareChart(stringResource(R.string.chart_temperature), series, zone, now, fmt, AxisSpec(minSpan = 4.0, format = { "${it.roundToInt()}°" }), { fmt.temperature(it) }) { it.temperature }
             }
             item {
-                CompareChart(stringResource(R.string.compare_rain_cumulative), series, zone, now, fmt, AxisSpec(min = 0.0, minSpan = 2.0, format = { it.roundToInt().toString() }), cumulative = true) { it.precipitation }
+                CompareChart(stringResource(R.string.compare_rain_cumulative), series, zone, now, fmt, AxisSpec(min = 0.0, minSpan = 2.0, format = { it.roundToInt().toString() }), { fmt.precipitation(it) }, cumulative = true) { it.precipitation }
             }
             item {
-                CompareChart(stringResource(R.string.chart_wind), series, zone, now, fmt, AxisSpec(min = 0.0, minSpan = 20.0, format = { it.roundToInt().toString() })) { it.windSpeed }
+                CompareChart(stringResource(R.string.chart_wind), series, zone, now, fmt, AxisSpec(min = 0.0, minSpan = 20.0, format = { it.roundToInt().toString() }), { fmt.windSpeed(it) }) { it.windSpeed }
             }
             item {
-                CompareChart(stringResource(R.string.chart_clouds), series, zone, now, fmt, AxisSpec(min = 0.0, max = 100.0, format = { "${it.roundToInt()}%" })) { it.cloudCover }
+                CompareChart(stringResource(R.string.chart_clouds), series, zone, now, fmt, AxisSpec(min = 0.0, max = 100.0, format = { "${it.roundToInt()}%" }), { fmt.percent(it) }) { it.cloudCover }
             }
             item {
-                CompareChart(stringResource(R.string.chart_pressure), series, zone, now, fmt, AxisSpec(minSpan = 10.0, format = { it.roundToInt().toString() })) { it.pressureMsl }
+                CompareChart(stringResource(R.string.chart_pressure), series, zone, now, fmt, AxisSpec(minSpan = 10.0, format = { it.roundToInt().toString() }), { fmt.pressure(it) }) { it.pressureMsl }
             }
             item {
                 Text(
@@ -199,6 +199,7 @@ private fun CompareChart(
     now: Instant,
     fmt: WeatherFormatter,
     axis: AxisSpec,
+    valueFormat: (Double) -> String,
     cumulative: Boolean = false,
     value: (HourlyPoint) -> Double?,
 ) {
@@ -209,13 +210,17 @@ private fun CompareChart(
             var sum = 0.0
             raw.map { v -> v?.let { sum += it; sum } }
         }
-        ChartLayer.Line(values, modelColor(m.id), width = if (m.resolutionKm != null && m.resolutionKm!! <= 2.5) 2.5.dp else 1.8.dp)
+        ChartLayer.Line(
+            values, modelColor(m.id), width = if (m.resolutionKm != null && m.resolutionKm!! <= 2.5) 2.5.dp else 1.8.dp,
+            name = m.label, format = valueFormat,
+        )
     }
     SectionCard(title) {
         TimeSeriesChart(
             series.times, zone, layers, left = axis, now = now, height = 180.dp,
             hourLabel = { fmt.hourShort(it, zone) },
             dayLabel = { fmt.weekdayShort(it.atZone(zone).toLocalDate()) },
+            tooltipTime = { fmt.dayTime(it, zone) },
             contentDescription = stringResource(R.string.compare_chart_desc, title, series.models.size),
         )
     }
