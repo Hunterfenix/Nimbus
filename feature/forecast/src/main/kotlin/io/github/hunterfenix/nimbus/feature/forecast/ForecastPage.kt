@@ -127,7 +127,7 @@ fun ForecastContent(
                     }
                     // Ordine di lettura: prima ciò che si guarda di più (prossime ore, prossimi
                     // giorni), poi gli approfondimenti (grafici, dettagli, aria).
-                    item { HourlyCard(hours, forecast.zone, fmt, sel.ensembleProbability) }
+                    item { HourlyCard(hours, forecast.zone, fmt, sel.ensembleProbability, sel.ensembleTemperatureRange) }
                     item { DailyCard(days, ui.now, forecast.zone, fmt, sel.ensembleDays) }
                     item { ChartsCard(hours, data.ensemble, forecast.zone, ui.now, fmt) }
                     item { DetailsGrid(forecast, currentHour, today, ui.now, fmt, camsUv(ui.air, ui.now)) }
@@ -177,6 +177,8 @@ private class Selection(
     val nowcastSummary: ForecastSelectors.NowcastSummary?,
     val days: List<io.github.hunterfenix.nimbus.core.model.DailyPoint>,
     val ensembleProbability: Map<java.time.Instant, Double>,
+    /** P10–P90 della temperatura per ora, dove l'ensemble c'è. */
+    val ensembleTemperatureRange: Map<java.time.Instant, Pair<Double, Double>>,
     val ensembleDays: Map<java.time.LocalDate, io.github.hunterfenix.nimbus.core.model.EnsembleDay>,
 ) {
     companion object {
@@ -195,6 +197,11 @@ private class Selection(
                 nowcastSummary = ForecastSelectors.summarizeNowcast(nowcast),
                 days = ForecastSelectors.upcomingDays(f, now).take(forecastDays),
                 ensembleProbability = ens?.hours?.mapNotNull { h -> h.precipitationProbability?.let { h.time to it } }?.toMap().orEmpty(),
+                ensembleTemperatureRange = ens?.hours?.mapNotNull { h ->
+                    val lo = h.temperatureP10
+                    val hi = h.temperatureP90
+                    if (lo != null && hi != null) h.time to (lo to hi) else null
+                }?.toMap().orEmpty(),
                 ensembleDays = ens?.days?.associateBy { it.date }.orEmpty(),
             )
         }

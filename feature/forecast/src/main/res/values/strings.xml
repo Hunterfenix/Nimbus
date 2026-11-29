@@ -25,6 +25,8 @@
     <string name="nowcast_until">Precipitation now, until about %1$s</string>
     <string name="nowcast_ongoing">Precipitation now, for the next 2 hours</string>
     <string name="section_hourly">Next 48 hours</string>
+    <string name="hourly_range_note">Small numbers: range of 80% of ensemble members (P10–P90).</string>
+    <string name="hourly_range_description">likely between %1$s</string>
     <string name="now">Now</string>
     <string name="today">Today</string>
     <string name="section_daily">%1$d-day forecast</string>

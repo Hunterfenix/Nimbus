@@ -25,6 +25,8 @@
     <string name="nowcast_until">Precipitazioni in corso, fin verso le %1$s</string>
     <string name="nowcast_ongoing">Precipitazioni in corso per le prossime 2 ore</string>
     <string name="section_hourly">Prossime 48 ore</string>
+    <string name="hourly_range_note">Numeri piccoli: intervallo dell’80% dei membri dell’ensemble (P10–P90).</string>
+    <string name="hourly_range_description">probabilmente tra %1$s</string>
     <string name="now">Ora</string>
     <string name="today">Oggi</string>
     <string name="section_daily">Previsione a %1$d giorni</string>

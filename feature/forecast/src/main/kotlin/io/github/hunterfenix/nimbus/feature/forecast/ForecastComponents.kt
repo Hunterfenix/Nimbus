@@ -197,8 +197,16 @@ internal fun NowcastCard(summary: NowcastSummary, steps: List<NowcastStep>, zone
 // ---------------------------------------------------------------------------------------
 
 @Composable
-internal fun HourlyCard(hours: List<HourlyPoint>, zone: ZoneId, fmt: WeatherFormatter, ensembleProbability: Map<Instant, Double> = emptyMap()) {
+internal fun HourlyCard(
+    hours: List<HourlyPoint>,
+    zone: ZoneId,
+    fmt: WeatherFormatter,
+    ensembleProbability: Map<Instant, Double> = emptyMap(),
+    /** P10–P90 della temperatura: mostrato sotto la temperatura, se l'ensemble c'è. */
+    ensembleRange: Map<Instant, Pair<Double, Double>> = emptyMap(),
+) {
     if (hours.isEmpty()) return
+    val showRange = hours.any { it.time in ensembleRange }
     SectionCard(stringResource(R.string.section_hourly)) {
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(hours, key = { it.time.epochSecond }) { h ->
@@ -209,17 +217,30 @@ internal fun HourlyCard(hours: List<HourlyPoint>, zone: ZoneId, fmt: WeatherForm
                     else -> fmt.hourLabel(h.time, zone)
                 }
                 // Probabilità contata sui membri dell'ensemble quando c'è (più informativa di quella del modello).
-                HourItem(label, h, fmt, ensembleProbability[h.time] ?: h.precipitationProbability)
+                HourItem(
+                    label, h, fmt, ensembleProbability[h.time] ?: h.precipitationProbability,
+                    range = ensembleRange[h.time]?.let { (lo, hi) -> fmt.temperatureRange(lo, hi) },
+                    showRange = showRange,
+                )
             }
+        }
+        if (showRange) {
+            Text(
+                stringResource(R.string.hourly_range_note),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
     }
 }
 
 @Composable
-private fun HourItem(label: String, h: HourlyPoint, fmt: WeatherFormatter, pop: Double?) {
+private fun HourItem(label: String, h: HourlyPoint, fmt: WeatherFormatter, pop: Double?, range: String?, showRange: Boolean) {
     val condition = stringResource(h.weatherCode.labelRes())
+    val rangeDescription = range?.let { stringResource(R.string.hourly_range_description, it) }
     val description = buildString {
         append(label).append(", ").append(condition).append(", ").append(fmt.temperatureWithUnit(h.temperature))
+        if (rangeDescription != null) append(", ").append(rangeDescription)
         if (pop != null && pop >= 10) append(", ").append(fmt.percent(pop))
     }
     Column(
@@ -233,6 +254,11 @@ private fun HourItem(label: String, h: HourlyPoint, fmt: WeatherFormatter, pop: 
         Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
         WeatherIcon(h.weatherCode, h.isDay, size = 28.dp, decorative = true)
         Text(fmt.temperature(h.temperature), style = MaterialTheme.typography.titleMedium)
+        // P10–P90 dell'ensemble: 8 membri su 10 stanno in questo intervallo. Riga vuota dove
+        // manca (oltre l'orizzonte dell'ensemble), così le colonne restano allineate.
+        if (showRange) {
+            Text(range ?: " ", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
         // Probabilità mostrata solo se significativa: sotto il 10% è rumore visivo.
         Text(
             if (pop != null && pop >= 10) fmt.percent(pop) else " ",

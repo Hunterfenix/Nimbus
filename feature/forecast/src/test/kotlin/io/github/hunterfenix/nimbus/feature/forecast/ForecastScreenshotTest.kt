@@ -17,6 +17,8 @@ import androidx.compose.ui.test.onRoot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.hunterfenix.nimbus.core.data.repository.ForecastState
+import io.github.hunterfenix.nimbus.core.model.EnsembleHour
+import io.github.hunterfenix.nimbus.core.model.EnsembleSummary
 import io.github.hunterfenix.nimbus.core.model.GeoPoint
 import io.github.hunterfenix.nimbus.core.model.SavedLocation
 import io.github.hunterfenix.nimbus.core.source.SourceError
@@ -174,6 +176,23 @@ class ForecastScreenshotTest {
             }
         }
         compose.onNodeWithText("Previsione a 2 giorni").assertExists()
+    }
+
+    /** Con l'ensemble, sotto ogni ora c'è l'intervallo P10–P90 della temperatura. */
+    @Test
+    @Config(sdk = [36], qualifiers = "en-rUS-w412dp-h2400dp-xxhdpi")
+    fun hourlyShowsEnsembleRange() {
+        val ensemble = EnsembleSummary(
+            hours = forecast.hourly.map { h ->
+                val t = h.temperature ?: 10.0
+                EnsembleHour(h.time, 91, t - 2, t, t + 2, null, null, null)
+            },
+            days = emptyList(),
+            membersPerModel = mapOf("ecmwf" to 51, "icon" to 40),
+        )
+        render(loaded.copy(ensemble = ensemble), ThemeMode.Light)
+        compose.onNodeWithText("Small numbers", substring = true).assertExists()
+        compose.onRoot().captureRoboImage("src/test/screenshots/hourly_range_en_light.png")
     }
 
     @Test fun offlineWithStaleCache() {

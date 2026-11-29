@@ -51,6 +51,13 @@ class WeatherFormatter(
     fun temperature(c: Double?): String =
         c?.let { "${UnitConverter.temperature(it, units.temperature).roundToInt()}°" } ?: DASH
 
+    /** Intervallo compatto "8–12°" (es. P10–P90 dell'ensemble), nell'unità scelta. */
+    fun temperatureRange(lowC: Double, highC: Double): String {
+        val lo = UnitConverter.temperature(minOf(lowC, highC), units.temperature).roundToInt()
+        val hi = UnitConverter.temperature(maxOf(lowC, highC), units.temperature).roundToInt()
+        return if (lo == hi) "$lo°" else "$lo–$hi°"
+    }
+
     fun temperatureWithUnit(c: Double?): String = c?.let {
         val unit = if (units.temperature == TemperatureUnit.Celsius) "°C" else "°F"
         "${UnitConverter.temperature(it, units.temperature).roundToInt()} $unit"
