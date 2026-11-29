@@ -132,4 +132,5 @@
     <string name="pollen_level_very_high">molto alti</string>
     <string name="air_chart_desc">Indice europeo di qualità dell’aria per le prossime 48 ore</string>
     <string name="air_attribution">Dati: Copernicus Atmosphere Monitoring Service (CAMS) tramite Open-Meteo</string>
+    <string name="uv_source_cams">fonte: CAMS</string>
 </resources>

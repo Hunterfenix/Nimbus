@@ -244,7 +244,14 @@ private fun HourItem(label: String, h: HourlyPoint, fmt: WeatherFormatter, pop: 
 private data class Tile(val title: String, val value: String, val detail: String?, val windFrom: Double? = null)
 
 @Composable
-internal fun DetailsGrid(forecast: Forecast, hour: HourlyPoint?, today: DailyPoint?, now: Instant, fmt: WeatherFormatter) {
+internal fun DetailsGrid(
+    forecast: Forecast,
+    hour: HourlyPoint?,
+    today: DailyPoint?,
+    now: Instant,
+    fmt: WeatherFormatter,
+    camsUv: Pair<Double?, Double?> = null to null,
+) {
     val current = forecast.current
     val compass = stringArrayResource(UiR.array.compass_16)
     val windDir = current?.windDirection ?: hour?.windDirection
@@ -285,11 +292,20 @@ internal fun DetailsGrid(forecast: Forecast, hour: HourlyPoint?, today: DailyPoi
                 fmt.percent(hour?.cloudCoverLow), fmt.percent(hour?.cloudCoverMid), fmt.percent(hour?.cloudCoverHigh),
             ),
         ),
-        Tile(
-            stringResource(R.string.tile_uv),
-            fmt.uv(hour?.uvIndex),
-            today?.uvIndexMax?.let { stringResource(R.string.uv_max_today, fmt.uv(it)) },
-        ),
+        run {
+            // Se il modello non fornisce l'UV (ICON-2I, ECMWF IFS), si usa quello di CAMS.
+            val fromModel = hour?.uvIndex != null
+            val uvNow = hour?.uvIndex ?: camsUv.first
+            val uvMax = today?.uvIndexMax ?: camsUv.second
+            Tile(
+                stringResource(R.string.tile_uv),
+                fmt.uv(uvNow),
+                listOfNotNull(
+                    uvMax?.let { stringResource(R.string.uv_max_today, fmt.uv(it)) },
+                    if (!fromModel && uvNow != null) stringResource(R.string.uv_source_cams) else null,
+                ).joinToString(" · ").ifEmpty { null },
+            )
+        },
         Tile(stringResource(R.string.tile_visibility), fmt.visibility(hour?.visibility), null),
         Tile(
             stringResource(R.string.tile_sun),

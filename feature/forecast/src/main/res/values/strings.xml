@@ -132,4 +132,5 @@
     <string name="pollen_level_very_high">very high</string>
     <string name="air_chart_desc">European air quality index for the next 48 hours</string>
     <string name="air_attribution">Data: Copernicus Atmosphere Monitoring Service (CAMS) via Open-Meteo</string>
+    <string name="uv_source_cams">source: CAMS</string>
 </resources>

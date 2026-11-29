@@ -119,7 +119,7 @@ fun ForecastContent(
                     }
                     item { HourlyCard(hours, forecast.zone, fmt, sel.ensembleProbability) }
                     item { ChartsCard(hours, data.ensemble, forecast.zone, ui.now, fmt) }
-                    item { DetailsGrid(forecast, currentHour, today, ui.now, fmt) }
+                    item { DetailsGrid(forecast, currentHour, today, ui.now, fmt, camsUv(ui.air, ui.now)) }
                     item { DailyCard(days, ui.now, forecast.zone, fmt, sel.ensembleDays) }
                     ui.air?.let { aq -> item { AirQualityCard(aq, ui.now, fmt) } }
                     // Senza allerte attive la scheda sta più in basso (serve per l'interruttore notifiche).
@@ -191,4 +191,13 @@ private class Selection(
             )
         }
     }
+}
+
+/** UV di CAMS: (ora corrente, massimo di oggi nel fuso della località). */
+private fun camsUv(air: io.github.hunterfenix.nimbus.core.model.AirQualityForecast?, now: java.time.Instant): Pair<Double?, Double?> {
+    if (air == null) return null to null
+    val current = air.hourly.lastOrNull { it.time <= now }?.uvIndex
+    val today = now.atZone(air.zone).toLocalDate()
+    val max = air.hourly.filter { it.time.atZone(air.zone).toLocalDate() == today }.mapNotNull { it.uvIndex }.maxOrNull()
+    return current to max
 }

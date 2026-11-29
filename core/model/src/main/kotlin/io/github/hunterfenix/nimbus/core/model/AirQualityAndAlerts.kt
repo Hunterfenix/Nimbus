@@ -23,6 +23,8 @@ data class AirQualityPoint(
     val sulphurDioxide: Double?,
     val carbonMonoxide: Double?,
     val pollen: Map<Pollen, Double?>,
+    /** Indice UV di CAMS: usato quando il modello meteo scelto non lo fornisce (ICON-2I, ECMWF IFS). */
+    val uvIndex: Double? = null,
 )
 
 data class AirQualityForecast(val zone: ZoneId, val current: AirQualityPoint?, val hourly: List<AirQualityPoint>)

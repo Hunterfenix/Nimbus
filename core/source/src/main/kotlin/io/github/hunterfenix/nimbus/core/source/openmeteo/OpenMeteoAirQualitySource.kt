@@ -59,7 +59,7 @@ class OpenMeteoAirQualitySource(
             AirQualityPoint(
                 Instant.ofEpochSecond(c["time"]!!.jsonPrimitive.longOrNull!!),
                 d("european_aqi"), d("pm2_5"), d("pm10"), d("nitrogen_dioxide"), d("ozone"),
-                d("sulphur_dioxide"), d("carbon_monoxide"), emptyMap(),
+                d("sulphur_dioxide"), d("carbon_monoxide"), emptyMap(), d("uv_index"),
             )
         }
         val h = root["hourly"]?.jsonObject ?: error("missing hourly")
@@ -71,6 +71,7 @@ class OpenMeteoAirQualitySource(
         val aqi = col("european_aqi"); val pm25 = col("pm2_5"); val pm10 = col("pm10")
         val no2 = col("nitrogen_dioxide"); val o3 = col("ozone"); val so2 = col("sulphur_dioxide")
         val co = col("carbon_monoxide")
+        val uv = col("uv_index")
         val pollen = Pollen.entries.associateWith { col(it.apiName) }
         AirQualityForecast(
             zone = zone,
@@ -78,7 +79,7 @@ class OpenMeteoAirQualitySource(
             hourly = times.indices.map { i ->
                 AirQualityPoint(
                     Instant.ofEpochSecond(times[i]), aqi[i], pm25[i], pm10[i], no2[i], o3[i], so2[i], co[i],
-                    pollen.mapValues { it.value[i] },
+                    pollen.mapValues { it.value[i] }, uv[i],
                 )
             },
         )
@@ -90,6 +91,10 @@ class OpenMeteoAirQualitySource(
 
     companion object {
         const val DEFAULT_BASE_URL = "https://air-quality-api.open-meteo.com"
-        val CURRENT = listOf("european_aqi", "pm2_5", "pm10", "nitrogen_dioxide", "ozone", "sulphur_dioxide", "carbon_monoxide")
+        val CURRENT = listOf(
+            "european_aqi", "pm2_5", "pm10", "nitrogen_dioxide", "ozone", "sulphur_dioxide", "carbon_monoxide",
+            // UV di CAMS (verificato: presente su 4 giorni): rimpiazza l'UV mancante di ICON-2I/ECMWF IFS.
+            "uv_index",
+        )
     }
 }

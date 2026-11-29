@@ -120,7 +120,9 @@ object DailyAggregator {
 
         return instantByDay.keys.sorted().mapNotNull { date ->
             val hours = instantByDay.getValue(date)
-            if (hours.size < 20) return@mapNotNull null // giorno incompleto (inizio/fine serie): meglio non mostrarlo
+            // Giorno incompleto (inizio/fine serie, oltre l'orizzonte dei modelli): si contano i
+            // VALORI presenti, non le ore. Con poche ore valide massima e minima non avrebbero senso.
+            if (hours.count { it.temperature != null } < 20) return@mapNotNull null
             val accum = accumByDay[date].orEmpty()
             val astro = astronomy[date]
             DailyPoint(

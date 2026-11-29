@@ -69,6 +69,13 @@ class ModelsDomainTest {
         assertEquals(Instant.parse("2026-11-29T06:05:00Z"), d[0].sunrise) // astronomia da ECMWF
     }
 
+    @Test fun `a day with only a few valid hours is dropped`() {
+        // 2 giorni di ore, ma il secondo ha la temperatura solo nelle prime 3 ore (fine orizzonte).
+        val hours = (0 until 48).map { hour(it, if (it < 27) 5.0 + it else null) }
+        val d = DailyAggregator.fromHourly(hours, zone)
+        assertEquals(1, d.size)
+    }
+
     @Test fun `daily precipitation belongs to the hour before the timestamp`() {
         // 1 mm nell'ora che termina a mezzanotte (timestamp 00:00 del giorno dopo) → giorno precedente.
         val hours = (0 until 48).map { hour(it, 5.0, rain = if (it == 24) 1.0 else 0.0) }
