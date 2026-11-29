@@ -2,7 +2,9 @@ package io.github.hunterfenix.nimbus.feature.forecast
 
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -13,7 +15,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import io.github.hunterfenix.nimbus.core.model.EnsembleSummary
 import io.github.hunterfenix.nimbus.core.model.HourlyPoint
@@ -84,14 +88,6 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                         fmt.temperature(temps.filterNotNull().minOrNull()), fmt.temperature(temps.filterNotNull().maxOrNull()),
                     ),
                 )
-                ChartLegend(
-                    LegendItem(palette.series1, stringResource(R.string.legend_model)),
-                    LegendItem(
-                        palette.series1.copy(alpha = 0.35f),
-                        if (ensemble != null) stringResource(R.string.legend_band) else stringResource(R.string.ensemble_pending),
-                        LegendMark.Block,
-                    ),
-                )
             }
             ChartTab.Precipitation -> {
                 val mm = hours.map { it.precipitation }
@@ -108,10 +104,6 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                     isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel,
                     contentDescription = stringResource(R.string.chart_precip_desc, fmt.precipitation(mm.filterNotNull().sum())),
                 )
-                ChartLegend(
-                    LegendItem(palette.series1, stringResource(R.string.legend_mm), LegendMark.Block),
-                    LegendItem(palette.series2, stringResource(R.string.legend_probability), LegendMark.Dashed),
-                )
             }
             ChartTab.Wind -> {
                 val speed = hours.map { it.windSpeed }
@@ -127,10 +119,6 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                     isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel,
                     contentDescription = stringResource(R.string.chart_wind_desc, fmt.windSpeed(gusts.filterNotNull().maxOrNull())),
                 )
-                ChartLegend(
-                    LegendItem(palette.series1, stringResource(R.string.legend_wind)),
-                    LegendItem(palette.series2, stringResource(R.string.legend_gusts), LegendMark.Dashed),
-                )
             }
             ChartTab.Clouds -> {
                 TimeSeriesChart(
@@ -143,11 +131,6 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                     left = AxisSpec(min = 0.0, max = 100.0, format = { "${it.roundToInt()}%" }),
                     isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel,
                     contentDescription = stringResource(R.string.chart_clouds_desc),
-                )
-                ChartLegend(
-                    LegendItem(palette.series1, stringResource(R.string.legend_low)),
-                    LegendItem(palette.series2, stringResource(R.string.legend_mid), LegendMark.Dashed),
-                    LegendItem(palette.series3, stringResource(R.string.legend_high), LegendMark.Dotted),
                 )
             }
             ChartTab.Pressure -> {
@@ -173,10 +156,47 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                     isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel,
                     contentDescription = stringResource(R.string.chart_humidity_desc),
                 )
+            }
+        }
+
+        // Le legende di TUTTE le schede, sovrapposte; si vede solo quella attiva. Così l'area
+        // della legenda è sempre alta quanto la più alta e cambiando grafico la scheda non
+        // cambia altezza: il resto della pagina non si sposta.
+        val legends = mapOf(
+            ChartTab.Temperature to listOf(
+                LegendItem(palette.series1, stringResource(R.string.legend_model)),
+                LegendItem(
+                    palette.series1.copy(alpha = 0.35f),
+                    if (ensemble != null) stringResource(R.string.legend_band) else stringResource(R.string.ensemble_pending),
+                    LegendMark.Block,
+                ),
+            ),
+            ChartTab.Precipitation to listOf(
+                LegendItem(palette.series1, stringResource(R.string.legend_mm), LegendMark.Block),
+                LegendItem(palette.series2, stringResource(R.string.legend_probability), LegendMark.Dashed),
+            ),
+            ChartTab.Wind to listOf(
+                LegendItem(palette.series1, stringResource(R.string.legend_wind)),
+                LegendItem(palette.series2, stringResource(R.string.legend_gusts), LegendMark.Dashed),
+            ),
+            ChartTab.Clouds to listOf(
+                LegendItem(palette.series1, stringResource(R.string.legend_low)),
+                LegendItem(palette.series2, stringResource(R.string.legend_mid), LegendMark.Dashed),
+                LegendItem(palette.series3, stringResource(R.string.legend_high), LegendMark.Dotted),
+            ),
+            ChartTab.Pressure to emptyList(),
+            ChartTab.Humidity to listOf(
+                LegendItem(palette.series1, stringResource(R.string.legend_temperature)),
+                LegendItem(palette.series2, stringResource(R.string.legend_dew_point), LegendMark.Dotted),
+                LegendItem(palette.series3, stringResource(R.string.legend_humidity), LegendMark.Dashed),
+            ),
+        )
+        Box(Modifier.fillMaxWidth()) {
+            ChartTab.entries.forEach { t ->
+                val visible = t == tab
                 ChartLegend(
-                    LegendItem(palette.series1, stringResource(R.string.legend_temperature)),
-                    LegendItem(palette.series2, stringResource(R.string.legend_dew_point), LegendMark.Dotted),
-                    LegendItem(palette.series3, stringResource(R.string.legend_humidity), LegendMark.Dashed),
+                    *legends.getValue(t).toTypedArray(),
+                    modifier = if (visible) Modifier else Modifier.alpha(0f).clearAndSetSemantics { },
                 )
             }
         }

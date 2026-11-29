@@ -120,6 +120,19 @@ class ForecastScreenshotTest {
     @Config(sdk = [36], qualifiers = "en-rUS-w412dp-h2400dp-xxhdpi")
     fun multiSeriesChartsDark() = captureMultiSeriesCharts(ThemeMode.Dark)
 
+    /** Cambiare grafico non deve spostare il resto della pagina (la legenda ha altezza fissa). */
+    @Test
+    @Config(sdk = [36], qualifiers = "en-rUS-w320dp-h2400dp-xhdpi", fontScale = 1.3f)
+    fun switchingChartTabsDoesNotShiftTheLayout() {
+        render(loaded, ThemeMode.Light)
+        fun tilesTop() = compose.onAllNodesWithTag(DETAIL_TILE_TAG).fetchSemanticsNodes().first().boundsInRoot.top
+        val initial = tilesTop()
+        for (tab in listOf("Precipitation", "Wind", "Clouds", "Pressure", "Humidity", "Temperature")) {
+            compose.onAllNodesWithText(tab).onFirst().performScrollTo().performClick()
+            assertEquals(initial, tilesTop(), 0.5f, "content below the chart moved after selecting $tab")
+        }
+    }
+
     @Test fun offlineWithStaleCache() {
         render(loaded.copy(fetchedAt = now.minusSeconds(5 * 3600), error = SourceError.Network), ThemeMode.Light)
         compose.onNodeWithText("Offline: mostro l’ultima previsione scaricata").assertExists()
