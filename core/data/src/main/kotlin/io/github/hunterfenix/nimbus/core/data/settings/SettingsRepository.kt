@@ -8,7 +8,9 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.hunterfenix.nimbus.core.model.Appearance
 import io.github.hunterfenix.nimbus.core.model.PvSystem
+import io.github.hunterfenix.nimbus.core.model.ThemeMode
 import io.github.hunterfenix.nimbus.core.model.RadarProvider
 import io.github.hunterfenix.nimbus.core.source.radar.RainViewerApiSource
 import androidx.datastore.preferences.preferencesDataStore
@@ -34,6 +36,22 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun setLocationMode(mode: LocationMode) {
         store.edit { it[LOCATION_MODE] = mode.name }
+    }
+
+    /** Tema e colori dinamici. */
+    val appearance: Flow<Appearance> = store.data.map { prefs ->
+        Appearance(
+            theme = prefs[THEME_MODE]?.let { runCatching { ThemeMode.valueOf(it) }.getOrNull() } ?: ThemeMode.System,
+            dynamicColor = prefs[DYNAMIC_COLOR] ?: true,
+        )
+    }
+
+    suspend fun setThemeMode(mode: ThemeMode) {
+        store.edit { it[THEME_MODE] = mode.name }
+    }
+
+    suspend fun setDynamicColor(enabled: Boolean) {
+        store.edit { it[DYNAMIC_COLOR] = enabled }
     }
 
     /** Impostazioni del radar. */
@@ -107,6 +125,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     }
 
     private companion object {
+        val THEME_MODE = stringPreferencesKey("theme_mode")
+        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         val GADGETBRIDGE = booleanPreferencesKey("gadgetbridge")
         val PV_KWP = floatPreferencesKey("pv_kwp")
         val PV_TILT = floatPreferencesKey("pv_tilt")

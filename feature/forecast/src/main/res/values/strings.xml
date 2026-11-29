@@ -105,7 +105,6 @@
     <string name="action_radar">Rain radar</string>
     <string name="alerts_title">Weather alerts · %1$s</string>
     <string name="alerts_none">No active MeteoAlarm warnings for this region.</string>
-    <string name="alerts_notify">Notify me of new warnings</string>
     <string name="alerts_disclaimer">Source: MeteoAlarm (Italian Air Force Meteorological Service). These are not the official Civil Protection alerts.</string>
     <string name="alert_level_green">Green</string>
     <string name="alert_level_yellow">Yellow level</string>

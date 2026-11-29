@@ -58,7 +58,6 @@ fun ForecastPage(
         onRefresh = { viewModel.refresh(force = true) },
         onChangeModel = viewModel::setModel,
         onCompare = { onCompare(locationId) },
-        onAlertNotifications = viewModel::setAlertNotifications,
         extraCard = extraCard,
     )
 }
@@ -72,7 +71,6 @@ fun ForecastContent(
     units: UnitPreferences = UnitPreferences(),
     onChangeModel: (String) -> Unit = {},
     onCompare: () -> Unit = {},
-    onAlertNotifications: (Boolean) -> Unit = {},
     extraCard: @Composable () -> Unit = {},
 ) {
     val locale = rememberAppLocale()
@@ -118,22 +116,20 @@ fun ForecastContent(
                     }
                     // Allerte subito sotto l'intestazione: sono l'informazione più urgente.
                     ui.alerts?.takeIf { it.alerts.any { a -> a.isActiveOrUpcoming(ui.now) } }?.let { a ->
-                        item { AlertsCard(a, ui.alertNotifications, ui.now, forecast.zone, fmt, onAlertNotifications) }
+                        item { AlertsCard(a, ui.now, forecast.zone, fmt) }
                     }
                     item { CurrentHeader(forecast.current, currentHour, today, fmt) }
                     sel.nowcastSummary?.let { summary ->
                         item { NowcastCard(summary, nowcast, forecast.zone, fmt) }
                     }
+                    // Ordine di lettura: prima ciò che si guarda di più (prossime ore, prossimi
+                    // giorni), poi gli approfondimenti (grafici, dettagli, aria).
                     item { HourlyCard(hours, forecast.zone, fmt, sel.ensembleProbability) }
+                    item { DailyCard(days, ui.now, forecast.zone, fmt, sel.ensembleDays) }
                     item { ChartsCard(hours, data.ensemble, forecast.zone, ui.now, fmt) }
                     item { DetailsGrid(forecast, currentHour, today, ui.now, fmt, camsUv(ui.air, ui.now)) }
-                    item { DailyCard(days, ui.now, forecast.zone, fmt, sel.ensembleDays) }
                     ui.air?.let { aq -> item { AirQualityCard(aq, ui.now, fmt) } }
                     item { extraCard() }
-                    // Senza allerte attive la scheda sta più in basso (serve per l'interruttore notifiche).
-                    ui.alerts?.takeIf { it.alerts.none { a -> a.isActiveOrUpcoming(ui.now) } }?.let { a ->
-                        item { AlertsCard(a, ui.alertNotifications, ui.now, forecast.zone, fmt, onAlertNotifications) }
-                    }
                     if (location != null) {
                         item {
                             ModelCard(

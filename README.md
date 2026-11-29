@@ -36,8 +36,10 @@ and /e/OS.
 - **Languages**: English and Italian. Nimbus follows the phone's languages automatically (falling
   back to English) and the language can be changed in Settings; on Android 13+ this is the
   system's per-app language, also available in Android's app settings.
-- **Theme**: Material 3 with dynamic colors on Android 12+. Chart series use a fixed,
-  colorblind-safe palette so they stay readable with any wallpaper or device theme.
+- **Readable charts**: chart series use a fixed, colorblind-safe palette, so they stay readable
+  with any wallpaper or device theme. Touch or drag on a chart to see the time and values.
+- **Settings**: language, theme (system, light or dark, optional wallpaper colors on Android 12+),
+  "My location" mode, alert notifications, Gadgetbridge, and app information, in one screen.
 
 ## Privacy
 

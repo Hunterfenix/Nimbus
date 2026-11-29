@@ -3,7 +3,41 @@
     <string name="settings_title">Impostazioni</string>
     <string name="settings_back">Indietro</string>
     <string name="settings_cancel">Annulla</string>
+
     <string name="settings_section_general">Generali</string>
     <string name="settings_language">Lingua</string>
     <string name="settings_language_system">Lingua del telefono</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_theme_system">Come il telefono</string>
+    <string name="settings_theme_light">Chiaro</string>
+    <string name="settings_theme_dark">Scuro</string>
+    <string name="settings_dynamic_color">Colori dallo sfondo</string>
+    <string name="settings_dynamic_color_desc">Pulsanti e intestazioni prendono i colori dallo sfondo del telefono. I grafici mantengono i propri colori per restare leggibili.</string>
+
+    <string name="settings_section_notifications">Notifiche</string>
+    <string name="settings_alerts">Allerte meteo</string>
+    <string name="settings_alerts_desc">Avvisami delle nuove allerte MeteoAlarm per le mie località in Italia.</string>
+    <string name="settings_notifications_blocked">Le notifiche di Nimbus sono disattivate nelle impostazioni di Android.</string>
+
+    <string name="settings_section_devices">Dispositivi collegati</string>
+    <string name="gadgetbridge_title">Gadgetbridge</string>
+    <string name="gadgetbridge_on">Il meteo viene inviato all\'orologio a ogni aggiornamento.</string>
+    <string name="gadgetbridge_off">Invia il meteo delle tue località a Gadgetbridge (in locale, senza internet).</string>
+    <string name="gadgetbridge_missing">Gadgetbridge non è installato.</string>
+    <string name="gadgetbridge_send_now">Invia ora</string>
+    <string name="gadgetbridge_nothing">Ancora nessuna previsione da inviare.</string>
+    <plurals name="gadgetbridge_sent">
+        <item quantity="one">Inviato: %d località</item>
+        <item quantity="other">Inviato: %d località</item>
+    </plurals>
+
+    <string name="settings_section_about">Informazioni</string>
+    <string name="settings_version">Versione</string>
+    <string name="settings_privacy">Privacy</string>
+    <string name="settings_privacy_desc">Niente pubblicità, statistiche o account. La posizione è facoltativa e viene arrotondata sul telefono prima di essere inviata.</string>
+    <string name="settings_source">Codice sorgente</string>
+    <string name="settings_license">Licenza</string>
+    <string name="settings_license_desc">GNU GPL v3.0 o successiva</string>
+    <string name="settings_data">Fonti dei dati</string>
+    <string name="settings_data_desc">Previsioni e qualità dell\'aria: Open-Meteo (CC BY 4.0), Copernicus CAMS. Allerte: MeteoAlarm. Mappe: © contributori di OpenStreetMap. Radar: LibreWXR, RainViewer, Protezione Civile.</string>
 </resources>

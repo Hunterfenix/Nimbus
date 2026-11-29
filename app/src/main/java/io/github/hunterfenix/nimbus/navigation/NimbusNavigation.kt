@@ -79,7 +79,7 @@ fun NimbusNavigation(openRadar: Boolean = false) {
                 ActivitiesScreen(locationId = key.locationId, initialTab = key.tab, onBack = { backStack.removeLastOrNull() })
             }
             entry<SettingsRoute> {
-                SettingsScreen(onBack = { backStack.removeLastOrNull() })
+                SettingsScreen(appVersion = BuildConfig.VERSION_NAME, onBack = { backStack.removeLastOrNull() })
             }
             entry<CompareRoute> { key ->
                 CompareScreen(locationId = key.locationId, onBack = { backStack.removeLastOrNull() })
@@ -87,6 +87,7 @@ fun NimbusNavigation(openRadar: Boolean = false) {
             entry<LocationsRoute> {
                 LocationsScreen(
                     onBack = { backStack.removeLastOrNull() },
+                    onOpenSettings = { backStack.add(SettingsRoute) },
                     onLocationSelected = { id ->
                         // Torna alla home puntando la località scelta (o appena aggiunta).
                         backStack.clear()

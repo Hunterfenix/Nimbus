@@ -10,7 +10,9 @@ import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
+import java.time.chrono.IsoChronology
 import java.time.format.DateTimeFormatter
+import java.time.format.DateTimeFormatterBuilder
 import java.time.format.FormatStyle
 import java.time.format.TextStyle
 import java.util.Locale
@@ -36,6 +38,15 @@ class WeatherFormatter(
         isGroupingUsed = false
     }
     private val timeFormat = DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
+
+    /**
+     * Ora "piena" compatta per le etichette orarie: "11 AM" nelle lingue a 12 ore (invece di
+     * "11:00 AM", che affianca male), "11:00" in quelle a 24 ore.
+     */
+    private val hourFormat: DateTimeFormatter = run {
+        val pattern = DateTimeFormatterBuilder.getLocalizedDateTimePattern(null, FormatStyle.SHORT, IsoChronology.INSTANCE, locale)
+        if (pattern.contains('a')) DateTimeFormatter.ofPattern(pattern.replace(":mm", "").replace(".mm", ""), locale) else timeFormat
+    }
 
     fun temperature(c: Double?): String =
         c?.let { "${UnitConverter.temperature(it, units.temperature).roundToInt()}°" } ?: DASH
@@ -91,6 +102,9 @@ class WeatherFormatter(
     fun time(instant: Instant?, zone: ZoneId): String = instant?.let { timeFormat.format(it.atZone(zone)) } ?: DASH
 
     fun hour(instant: Instant, zone: ZoneId): String = timeFormat.format(instant.atZone(zone))
+
+    /** Ora piena per le etichette orarie ("11 AM" o "11:00", secondo la lingua). */
+    fun hourLabel(instant: Instant, zone: ZoneId): String = hourFormat.format(instant.atZone(zone))
 
     /** Ora a due cifre per gli assi dei grafici ("06", "18"). */
     fun hourShort(instant: Instant, zone: ZoneId): String = "%02d".format(instant.atZone(zone).hour)

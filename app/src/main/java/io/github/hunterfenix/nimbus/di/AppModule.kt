@@ -53,6 +53,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
+import io.github.hunterfenix.nimbus.feature.settings.settingsFeatureModule
 import io.github.hunterfenix.nimbus.core.ui.locale.AppLocales
 
 /** Rete e fonti dati: un solo HttpClient condiviso da tutte le fonti. */
@@ -136,5 +137,5 @@ val dataModule = module {
 val appModule = module {
     // Un Clock iniettato rende testabili TTL di cache e "aggiornato alle" (nei test: Clock.fixed).
     single<Clock> { Clock.systemDefaultZone() }
-    includes(networkModule, dataModule, forecastFeatureModule, locationsFeatureModule, radarFeatureModule, activitiesFeatureModule)
+    includes(networkModule, dataModule, forecastFeatureModule, locationsFeatureModule, radarFeatureModule, activitiesFeatureModule, settingsFeatureModule)
 }

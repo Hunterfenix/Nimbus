@@ -105,7 +105,6 @@
     <string name="action_radar">Radar pioggia</string>
     <string name="alerts_title">Allerte meteo · %1$s</string>
     <string name="alerts_none">Nessuna allerta MeteoAlarm attiva per questa regione.</string>
-    <string name="alerts_notify">Avvisami delle nuove allerte</string>
     <string name="alerts_disclaimer">Fonte: MeteoAlarm (Servizio Meteorologico dell’Aeronautica Militare). Non sono le allerte ufficiali della Protezione Civile.</string>
     <string name="alert_level_green">Verde</string>
     <string name="alert_level_yellow">Livello giallo</string>

@@ -1,25 +1,36 @@
 package io.github.hunterfenix.nimbus.feature.settings
 
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Build
 import androidx.activity.compose.LocalActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -29,24 +40,132 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.LifecycleResumeEffect
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.hunterfenix.nimbus.core.data.location.DeviceLocationStatus
+import io.github.hunterfenix.nimbus.core.model.Appearance
+import io.github.hunterfenix.nimbus.core.model.LocationMode
+import io.github.hunterfenix.nimbus.core.model.ThemeMode
 import io.github.hunterfenix.nimbus.core.ui.locale.AppLanguage
 import io.github.hunterfenix.nimbus.core.ui.locale.AppLocales
+import io.github.hunterfenix.nimbus.core.ui.location.LocationModeSelector
+import io.github.hunterfenix.nimbus.core.ui.location.OpenAppSettingsButton
+import io.github.hunterfenix.nimbus.core.ui.location.rememberLocationModeRequest
+import org.koin.androidx.compose.koinViewModel
+import io.github.hunterfenix.nimbus.core.ui.R as UiR
 
-@OptIn(ExperimentalMaterial3Api::class)
+const val SOURCE_CODE_URL = "https://github.com/Hunterfenix/Nimbus"
+private const val LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
+
+/** Tutto ciò che la schermata impostazioni mostra. */
+data class SettingsUiState(
+    val appVersion: String,
+    val language: AppLanguage = AppLanguage.System,
+    val appearance: Appearance? = null,
+    val locationMode: LocationMode = LocationMode.Off,
+    val locationStatus: DeviceLocationStatus = DeviceLocationStatus.Idle,
+    val locationDenied: Boolean = false,
+    val alertsOn: Boolean = false,
+    val notificationsDenied: Boolean = false,
+    val gadgetbridge: SettingsViewModel.GadgetbridgeUi = SettingsViewModel.GadgetbridgeUi(),
+)
+
+/** Azioni della schermata impostazioni (i permessi sono già gestiti da chi le fornisce). */
+class SettingsActions(
+    val onBack: () -> Unit = {},
+    val onLanguage: (AppLanguage) -> Unit = {},
+    val onTheme: (ThemeMode) -> Unit = {},
+    val onDynamicColor: (Boolean) -> Unit = {},
+    val onLocationMode: (LocationMode) -> Unit = {},
+    val onAlerts: (Boolean) -> Unit = {},
+    val onGadgetbridge: (Boolean) -> Unit = {},
+    val onSendGadgetbridge: () -> Unit = {},
+    val onOpenUrl: (String) -> Unit = {},
+)
+
+/**
+ * Impostazioni dell'app, raggruppate per argomento invece che sparse nelle schermate:
+ * generali (lingua, tema), posizione, notifiche, dispositivi collegati, informazioni.
+ */
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(
+    appVersion: String,
+    onBack: () -> Unit,
+    viewModel: SettingsViewModel = koinViewModel(),
+) {
     val context = LocalContext.current
     val activity = LocalActivity.current
+    val uriHandler = LocalUriHandler.current
     // Letta dal sistema (o dalle preferenze prima di Android 13): cambiando lingua l'Activity
     // viene ricreata e questo valore si rilegge.
     val language = remember { AppLocales.selected(context) }
+    val appearance by viewModel.appearance.collectAsStateWithLifecycle()
+    val locationMode by viewModel.locationMode.collectAsStateWithLifecycle()
+    val locationStatus by viewModel.locationStatus.collectAsStateWithLifecycle()
+    val locationDenied by viewModel.permissionDenied.collectAsStateWithLifecycle()
+    val alertsOn by viewModel.alertNotifications.collectAsStateWithLifecycle()
+    val gadgetbridge by viewModel.gadgetbridge.collectAsStateWithLifecycle()
+    val requestLocationMode = rememberLocationModeRequest(viewModel::onLocationModeChosen)
+    var notificationsDenied by rememberSaveable { mutableStateOf(false) }
+    val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        notificationsDenied = !granted
+        if (granted) viewModel.setAlertNotifications(true)
+    }
+    LifecycleResumeEffect(Unit) {
+        viewModel.checkGadgetbridge() // può essere stato installato nel frattempo
+        onPauseOrDispose { }
+    }
+
+    SettingsContent(
+        state = SettingsUiState(
+            appVersion, language, appearance, locationMode, locationStatus, locationDenied, alertsOn, notificationsDenied, gadgetbridge,
+        ),
+        actions = SettingsActions(
+            onBack = onBack,
+            onLanguage = { choice ->
+                if (choice != language) {
+                    AppLocales.select(context, choice)
+                    // Da Android 13 il sistema ricrea l'Activity da solo.
+                    if (AppLocales.needsManualRecreate) activity?.recreate()
+                }
+            },
+            onTheme = viewModel::setThemeMode,
+            onDynamicColor = viewModel::setDynamicColor,
+            onLocationMode = requestLocationMode,
+            onAlerts = { on ->
+                val needsPermission = on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                if (needsPermission) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) else viewModel.setAlertNotifications(on)
+            },
+            onGadgetbridge = viewModel::setGadgetbridge,
+            onSendGadgetbridge = viewModel::sendGadgetbridgeNow,
+            onOpenUrl = { uriHandler.openUri(it) },
+        ),
+    )
+}
+
+/** Contenuto senza stato della schermata impostazioni (è ciò che renderizzano gli screenshot test). */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsContent(state: SettingsUiState, actions: SettingsActions) {
+    val language = state.language
+    val appearance = state.appearance
+    val locationMode = state.locationMode
+    val locationStatus = state.locationStatus
+    val locationDenied = state.locationDenied
+    val gadgetbridge = state.gadgetbridge
     var dialog by rememberSaveable { mutableStateOf<SettingsDialog?>(null) }
 
     Scaffold(
@@ -54,22 +173,132 @@ fun SettingsScreen(onBack: () -> Unit) {
             TopAppBar(
                 title = { Text(stringResource(R.string.settings_title)) },
                 navigationIcon = {
-                    IconButton(onClick = onBack) {
+                    IconButton(onClick = actions.onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.settings_back))
                     }
                 },
             )
         },
     ) { padding ->
-        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = 24.dp)) {
+        LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(top = padding.calculateTopPadding(), bottom = 32.dp)) {
+            // --- Generali
             item { SectionHeader(stringResource(R.string.settings_section_general)) }
             item {
-                SettingRow(
-                    title = stringResource(R.string.settings_language),
-                    value = languageLabel(language),
-                    onClick = { dialog = SettingsDialog.Language },
+                SettingRow(stringResource(R.string.settings_language), languageLabel(language)) { dialog = SettingsDialog.Language }
+            }
+            appearance?.let { a ->
+                item {
+                    SettingRow(stringResource(R.string.settings_theme), themeLabel(a.theme)) { dialog = SettingsDialog.Theme }
+                }
+                // I colori dallo sfondo esistono solo da Android 12.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    item {
+                        SwitchRow(
+                            title = stringResource(R.string.settings_dynamic_color),
+                            description = stringResource(R.string.settings_dynamic_color_desc),
+                            checked = a.dynamicColor,
+                            onCheckedChange = actions.onDynamicColor,
+                        )
+                    }
+                }
+            }
+
+            // --- Posizione
+            item { Divider() }
+            item { SectionHeader(stringResource(UiR.string.location_mode_title)) }
+            item {
+                Column(Modifier.padding(horizontal = 16.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    LocationModeSelector(locationMode, actions.onLocationMode)
+                    locationProblem(locationMode, locationStatus, locationDenied)?.let {
+                        Text(stringResource(it), color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    if (locationDenied || (locationMode != LocationMode.Off && locationStatus == DeviceLocationStatus.NoPermission)) {
+                        OpenAppSettingsButton()
+                    }
+                    if (locationMode != LocationMode.Off) {
+                        Text(
+                            stringResource(UiR.string.location_background_note),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            // --- Notifiche
+            item { Divider() }
+            item { SectionHeader(stringResource(R.string.settings_section_notifications)) }
+            item {
+                SwitchRow(
+                    title = stringResource(R.string.settings_alerts),
+                    description = stringResource(R.string.settings_alerts_desc),
+                    checked = state.alertsOn,
+                    onCheckedChange = actions.onAlerts,
                 )
             }
+            if (state.notificationsDenied) {
+                item {
+                    Column(Modifier.padding(horizontal = 16.dp)) {
+                        Text(
+                            stringResource(R.string.settings_notifications_blocked),
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        OpenAppSettingsButton()
+                    }
+                }
+            }
+
+            // --- Dispositivi collegati
+            item { Divider() }
+            item { SectionHeader(stringResource(R.string.settings_section_devices)) }
+            item {
+                SwitchRow(
+                    title = stringResource(R.string.gadgetbridge_title),
+                    description = stringResource(
+                        when {
+                            !gadgetbridge.available -> R.string.gadgetbridge_missing
+                            gadgetbridge.enabled -> R.string.gadgetbridge_on
+                            else -> R.string.gadgetbridge_off
+                        },
+                    ),
+                    checked = gadgetbridge.enabled,
+                    enabled = gadgetbridge.available || gadgetbridge.enabled,
+                    onCheckedChange = actions.onGadgetbridge,
+                )
+            }
+            if (gadgetbridge.enabled && gadgetbridge.available) {
+                item {
+                    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            gadgetbridge.lastSent?.let {
+                                if (it > 0) pluralStringResource(R.plurals.gadgetbridge_sent, it, it) else stringResource(R.string.gadgetbridge_nothing)
+                            }.orEmpty(),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.weight(1f),
+                        )
+                        TextButton(onClick = actions.onSendGadgetbridge) { Text(stringResource(R.string.gadgetbridge_send_now)) }
+                    }
+                }
+            }
+
+            // --- Informazioni
+            item { Divider() }
+            item { SectionHeader(stringResource(R.string.settings_section_about)) }
+            item { SettingRow(stringResource(R.string.settings_version), state.appVersion, onClick = null) }
+            item { SettingRow(stringResource(R.string.settings_privacy), stringResource(R.string.settings_privacy_desc), onClick = null) }
+            item {
+                SettingRow(stringResource(R.string.settings_source), SOURCE_CODE_URL.removePrefix("https://")) {
+                    actions.onOpenUrl(SOURCE_CODE_URL)
+                }
+            }
+            item {
+                SettingRow(stringResource(R.string.settings_license), stringResource(R.string.settings_license_desc)) {
+                    actions.onOpenUrl(LICENSE_URL)
+                }
+            }
+            item { SettingRow(stringResource(R.string.settings_data), stringResource(R.string.settings_data_desc), onClick = null) }
         }
     }
 
@@ -82,18 +311,35 @@ fun SettingsScreen(onBack: () -> Unit) {
             onDismiss = { dialog = null },
             onSelect = { choice ->
                 dialog = null
-                if (choice != language) {
-                    AppLocales.select(context, choice)
-                    // Da Android 13 il sistema ricrea l'Activity da solo.
-                    if (AppLocales.needsManualRecreate) activity?.recreate()
-                }
+                actions.onLanguage(choice)
+            },
+        )
+        SettingsDialog.Theme -> ChoiceDialog(
+            title = stringResource(R.string.settings_theme),
+            options = ThemeMode.entries,
+            selected = appearance?.theme ?: ThemeMode.System,
+            label = { themeLabel(it) },
+            onDismiss = { dialog = null },
+            onSelect = { choice ->
+                dialog = null
+                actions.onTheme(choice)
             },
         )
         null -> Unit
     }
 }
 
-private enum class SettingsDialog { Language }
+private enum class SettingsDialog { Language, Theme }
+
+private fun locationProblem(mode: LocationMode, status: DeviceLocationStatus, denied: Boolean): Int? = when {
+    denied -> UiR.string.location_status_no_permission
+    mode == LocationMode.Off -> null
+    status == DeviceLocationStatus.Locating -> UiR.string.location_status_locating
+    status == DeviceLocationStatus.NoPermission -> UiR.string.location_status_no_permission
+    status == DeviceLocationStatus.LocationDisabled -> UiR.string.location_status_disabled
+    status == DeviceLocationStatus.NotFound -> UiR.string.location_status_not_found
+    else -> null
+}
 
 /** Le lingue si mostrano nella loro lingua ("Italiano", "English"): così le trova anche chi non capisce quella attuale. */
 @Composable
@@ -104,23 +350,55 @@ private fun languageLabel(language: AppLanguage): String = when (language) {
 }
 
 @Composable
+private fun themeLabel(mode: ThemeMode): String = stringResource(
+    when (mode) {
+        ThemeMode.System -> R.string.settings_theme_system
+        ThemeMode.Light -> R.string.settings_theme_light
+        ThemeMode.Dark -> R.string.settings_theme_dark
+    },
+)
+
+@Composable
+private fun Divider() {
+    HorizontalDivider(Modifier.padding(top = 8.dp))
+}
+
+@Composable
 internal fun SectionHeader(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier
-            .padding(start = 16.dp, end = 16.dp, top = 24.dp, bottom = 4.dp)
+            .padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)
             .semantics { heading() },
     )
 }
 
+/** Riga con titolo e valore attuale; [onClick] null = solo informativa. */
 @Composable
-internal fun SettingRow(title: String, value: String?, onClick: () -> Unit) {
+internal fun SettingRow(title: String, value: String?, onClick: (() -> Unit)?) {
     ListItem(
         headlineContent = { Text(title) },
         supportingContent = value?.let { { Text(it) } },
-        modifier = Modifier.clickable(onClick = onClick),
+        modifier = if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier,
+    )
+}
+
+/** Riga con interruttore: si attiva toccando tutta la riga, non solo lo switch. */
+@Composable
+internal fun SwitchRow(
+    title: String,
+    description: String?,
+    checked: Boolean,
+    onCheckedChange: (Boolean) -> Unit,
+    enabled: Boolean = true,
+) {
+    ListItem(
+        headlineContent = { Text(title) },
+        supportingContent = description?.let { { Text(it) } },
+        trailingContent = { Switch(checked = checked, onCheckedChange = null, enabled = enabled) },
+        modifier = Modifier.toggleable(value = checked, enabled = enabled, role = Role.Switch, onValueChange = onCheckedChange),
     )
 }
 
@@ -142,6 +420,7 @@ internal fun <T> ChoiceDialog(
                     ListItem(
                         headlineContent = { Text(label(option)) },
                         leadingContent = { RadioButton(selected = option == selected, onClick = null) },
+                        colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                         modifier = Modifier
                             .fillMaxWidth()
                             .selectable(selected = option == selected, role = Role.RadioButton) { onSelect(option) },

@@ -11,8 +11,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 
-/** Preferenza tema dell'utente. */
-enum class ThemeMode { System, Light, Dark }
+/** Preferenza tema dell'utente (definita in core:model perché la salvano le impostazioni). */
+typealias ThemeMode = io.github.hunterfenix.nimbus.core.model.ThemeMode
 
 // Palette di fallback per Android < 12 o con i colori dinamici disattivati:
 // blu "cielo" come primario, toni scelti dal Material Theme Builder per contrasto AA.

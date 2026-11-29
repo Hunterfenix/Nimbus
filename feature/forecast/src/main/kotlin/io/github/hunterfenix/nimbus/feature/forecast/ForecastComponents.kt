@@ -200,13 +200,13 @@ internal fun NowcastCard(summary: NowcastSummary, steps: List<NowcastStep>, zone
 internal fun HourlyCard(hours: List<HourlyPoint>, zone: ZoneId, fmt: WeatherFormatter, ensembleProbability: Map<Instant, Double> = emptyMap()) {
     if (hours.isEmpty()) return
     SectionCard(stringResource(R.string.section_hourly)) {
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(hours, key = { it.time.epochSecond }) { h ->
                 val local = h.time.atZone(zone)
                 val label = when {
                     h == hours.first() -> stringResource(R.string.now)
                     local.hour == 0 -> fmt.weekdayShort(local.toLocalDate())
-                    else -> fmt.hour(h.time, zone)
+                    else -> fmt.hourLabel(h.time, zone)
                 }
                 // Probabilità contata sui membri dell'ensemble quando c'è (più informativa di quella del modello).
                 HourItem(label, h, fmt, ensembleProbability[h.time] ?: h.precipitationProbability)

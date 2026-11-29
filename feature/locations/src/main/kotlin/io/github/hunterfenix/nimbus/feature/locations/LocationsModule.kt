@@ -9,6 +9,6 @@ val locationsFeatureModule = module {
     // Nomi delle località nella lingua mostrata dall'app, non nella prima lingua del telefono.
     viewModel {
         val context = androidContext()
-        LocationsViewModel(get(), get(), language = { AppLocales.resolve(context.resources).language }, settings = get(), exporter = get())
+        LocationsViewModel(get(), get(), language = { AppLocales.resolve(context.resources).language })
     }
 }

@@ -1,0 +1,87 @@
+package io.github.hunterfenix.nimbus.feature.settings
+
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.github.takahirom.roborazzi.captureRoboImage
+import io.github.hunterfenix.nimbus.core.model.Appearance
+import io.github.hunterfenix.nimbus.core.model.LocationMode
+import io.github.hunterfenix.nimbus.core.model.ThemeMode
+import io.github.hunterfenix.nimbus.core.ui.locale.AppLanguage
+import io.github.hunterfenix.nimbus.core.ui.theme.NimbusTheme
+import kotlin.test.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+@RunWith(AndroidJUnit4::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [36], qualifiers = "en-rUS-w412dp-h1800dp-xxhdpi")
+class SettingsScreenTest {
+    @get:Rule val compose = createComposeRule()
+
+    private val state = SettingsUiState(
+        appVersion = "0.7.1",
+        language = AppLanguage.System,
+        appearance = Appearance(ThemeMode.System, dynamicColor = true),
+        locationMode = LocationMode.Approximate,
+        alertsOn = true,
+        gadgetbridge = SettingsViewModel.GadgetbridgeUi(available = false),
+    )
+
+    private fun render(state: SettingsUiState, actions: SettingsActions = SettingsActions(), theme: ThemeMode = ThemeMode.Light) {
+        compose.setContent {
+            NimbusTheme(themeMode = theme, dynamicColor = false) {
+                Surface(color = MaterialTheme.colorScheme.surface) { SettingsContent(state, actions) }
+            }
+        }
+    }
+
+    @Test fun `all sections are shown`() {
+        render(state)
+        for (text in listOf("Language", "Theme", "My location", "Weather alerts", "Gadgetbridge", "Version", "Source code")) {
+            compose.onNodeWithText(text).performScrollTo().assertExists()
+        }
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_en_light.png")
+    }
+
+    @Test
+    @Config(sdk = [36], qualifiers = "it-rIT-w412dp-h1800dp-xxhdpi")
+    fun `italian and dark`() {
+        render(state, theme = ThemeMode.Dark)
+        compose.onNodeWithText("Impostazioni").assertExists()
+        compose.onNodeWithText("Lingua del telefono").assertExists()
+        compose.onRoot().captureRoboImage("src/test/screenshots/settings_it_dark.png")
+    }
+
+    @Test fun `choosing a theme reports it`() {
+        var chosen: ThemeMode? = null
+        render(state, SettingsActions(onTheme = { chosen = it }))
+        compose.onNodeWithText("Theme").performClick()
+        compose.onNodeWithText("Dark").performClick()
+        assertEquals(ThemeMode.Dark, chosen)
+    }
+
+    @Test fun `choosing a language reports it, with the language names in their own language`() {
+        var chosen: AppLanguage? = null
+        render(state, SettingsActions(onLanguage = { chosen = it }))
+        compose.onNodeWithText("Language").performClick()
+        compose.onNodeWithText("English").assertExists()
+        compose.onNodeWithText("Italiano").performClick()
+        assertEquals(AppLanguage.Italian, chosen)
+    }
+
+    @Test fun `alerts switch toggles from the whole row`() {
+        var alerts: Boolean? = null
+        render(state.copy(alertsOn = false), SettingsActions(onAlerts = { alerts = it }))
+        compose.onNodeWithText("Weather alerts").performScrollTo().performClick()
+        assertEquals(true, alerts)
+    }
+}

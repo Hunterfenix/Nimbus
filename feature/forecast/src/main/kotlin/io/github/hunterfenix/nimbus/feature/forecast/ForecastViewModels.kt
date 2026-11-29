@@ -9,10 +9,8 @@ import io.github.hunterfenix.nimbus.core.data.repository.ForecastState
 import io.github.hunterfenix.nimbus.core.data.repository.LocationRepository
 import io.github.hunterfenix.nimbus.core.data.alerts.AlertRepository
 import io.github.hunterfenix.nimbus.core.data.alerts.AlertsResult
-import io.github.hunterfenix.nimbus.core.data.alerts.BackgroundScheduler
 import io.github.hunterfenix.nimbus.core.data.repository.AirQualityRepository
 import io.github.hunterfenix.nimbus.core.data.repository.ModelRunRepository
-import io.github.hunterfenix.nimbus.core.data.settings.SettingsRepository
 import io.github.hunterfenix.nimbus.core.model.AirQualityForecast
 import kotlinx.coroutines.flow.first
 import io.github.hunterfenix.nimbus.core.model.ModelRun
@@ -69,7 +67,6 @@ data class ForecastUiState(
     val runs: List<ModelRun> = emptyList(),
     val air: AirQualityForecast? = null,
     val alerts: AlertsResult? = null,
-    val alertNotifications: Boolean = false,
 )
 
 /** Una istanza per pagina (località) del pager. */
@@ -81,8 +78,6 @@ class ForecastViewModel(
     private val modelRuns: ModelRunRepository,
     private val air: AirQualityRepository,
     private val alertRepository: AlertRepository,
-    private val settings: SettingsRepository,
-    private val scheduler: BackgroundScheduler,
 ) : ViewModel() {
 
     private val runs = MutableStateFlow<List<ModelRun>>(emptyList())
@@ -93,14 +88,6 @@ class ForecastViewModel(
         viewModelScope.launch {
             val p = locations.observeLocation(locationId).first()?.point ?: return@launch
             alerts.value = alertRepository.alertsFor(p, force)
-        }
-    }
-
-    /** Notifiche allerte: la UI ha già ottenuto il permesso (Android 13+) prima di chiamare. */
-    fun setAlertNotifications(enabled: Boolean) {
-        viewModelScope.launch {
-            settings.setAlertNotifications(enabled)
-            scheduler.setAlertChecks(enabled)
         }
     }
 
@@ -133,10 +120,9 @@ class ForecastViewModel(
     }
 
     val state: StateFlow<ForecastUiState> = combine(
-        repository.observe(locationId), ticker, runs, air.observe(locationId),
-        combine(alerts, settings.alertNotifications) { a, n -> a to n },
-    ) { data, now, r, aq, (al, notify) ->
-        ForecastUiState(data, now, r, aq, al, notify)
+        repository.observe(locationId), ticker, runs, air.observe(locationId), alerts,
+    ) { data, now, r, aq, al ->
+        ForecastUiState(data, now, r, aq, al)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ForecastUiState(now = clock.instant()))
 
     /** Chiamato quando la pagina diventa visibile (non forzato: decide la RefreshPolicy). */
@@ -149,6 +135,6 @@ class ForecastViewModel(
 
 val forecastFeatureModule = module {
     viewModel { HomeViewModel(get(), get()) }
-    viewModel { params -> ForecastViewModel(params.get(), get(), get(), get(), get(), get(), get(), get(), get()) }
+    viewModel { params -> ForecastViewModel(params.get(), get(), get(), get(), get(), get(), get()) }
     viewModel { params -> io.github.hunterfenix.nimbus.feature.forecast.compare.CompareViewModel(params.get(), get(), get()) }
 }

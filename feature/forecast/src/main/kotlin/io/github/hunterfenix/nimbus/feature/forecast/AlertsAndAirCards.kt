@@ -71,17 +71,11 @@ private fun alertColor(level: AlertLevel) = when (level) {
 @Composable
 internal fun AlertsCard(
     result: AlertsResult?,
-    notificationsOn: Boolean,
     now: Instant,
     zone: ZoneId,
     fmt: WeatherFormatter,
-    onNotifications: (Boolean) -> Unit,
 ) {
     val region = result?.region ?: return // fuori Italia: MeteoAlarm IT non si applica
-    val context = LocalContext.current
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
-        if (granted) onNotifications(true)
-    }
     val active = result.alerts.filter { it.isActiveOrUpcoming(now) }
 
     SectionCard(stringResource(R.string.alerts_title, region.name)) {
@@ -89,17 +83,6 @@ internal fun AlertsCard(
             Text(stringResource(R.string.alerts_none), style = MaterialTheme.typography.bodyMedium)
         } else {
             active.forEach { AlertRow(it, now, zone, fmt) }
-        }
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.alerts_notify), modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
-            Switch(
-                checked = notificationsOn,
-                onCheckedChange = { on ->
-                    val needsPermission = on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                        ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                    if (needsPermission) launcher.launch(Manifest.permission.POST_NOTIFICATIONS) else onNotifications(on)
-                },
-            )
         }
         Text(
             stringResource(R.string.alerts_disclaimer),

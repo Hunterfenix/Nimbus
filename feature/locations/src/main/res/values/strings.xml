@@ -10,6 +10,7 @@
     <string name="delete_title">Delete %1$s?</string>
     <string name="delete_body">The location and its cached forecast will be removed from this device.</string>
     <string name="action_back">Back</string>
+    <string name="action_location_settings">Location settings</string>
     <string name="action_clear">Clear search</string>
     <string name="action_add">Add</string>
     <string name="action_delete">Delete</string>
@@ -18,14 +19,4 @@
     <string name="action_move_up">Move %1$s up</string>
     <string name="action_move_down">Move %1$s down</string>
     <string name="geocoding_attribution">Search: Open-Meteo Geocoding API, data © GeoNames (CC BY 4.0). Only the text you type is sent.</string>
-    <string name="gadgetbridge_title">Gadgetbridge</string>
-    <string name="gadgetbridge_on">Weather is sent to your watch after every update.</string>
-    <string name="gadgetbridge_off">Send the weather of your places to Gadgetbridge (local, no internet).</string>
-    <string name="gadgetbridge_missing">Gadgetbridge is not installed.</string>
-    <string name="gadgetbridge_send_now">Send now</string>
-    <string name="gadgetbridge_nothing">No forecast to send yet.</string>
-    <plurals name="gadgetbridge_sent">
-        <item quantity="one">Sent: %d place</item>
-        <item quantity="other">Sent: %d places</item>
-    </plurals>
 </resources>
