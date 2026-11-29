@@ -21,6 +21,24 @@
         <item quantity="other">%d days</item>
     </plurals>
 
+
+    <string name="settings_section_units">Units</string>
+    <string name="settings_unit_temperature">Temperature</string>
+    <string name="settings_unit_wind">Wind speed</string>
+    <string name="settings_unit_pressure">Pressure</string>
+    <string name="settings_unit_precipitation">Precipitation</string>
+    <string name="settings_unit_automatic">Automatic: %1$s</string>
+    <string name="unit_celsius">Celsius (°C)</string>
+    <string name="unit_fahrenheit">Fahrenheit (°F)</string>
+    <string name="unit_kmh">Kilometres per hour (km/h)</string>
+    <string name="unit_ms">Metres per second (m/s)</string>
+    <string name="unit_mph">Miles per hour (mph)</string>
+    <string name="unit_knots">Knots (kn)</string>
+    <string name="unit_hpa">Hectopascals (hPa)</string>
+    <string name="unit_mmhg">Millimetres of mercury (mmHg)</string>
+    <string name="unit_inhg">Inches of mercury (inHg)</string>
+    <string name="unit_mm">Millimetres (mm)</string>
+    <string name="unit_inches">Inches (in)</string>
     <string name="settings_section_notifications">Notifications</string>
     <string name="settings_alerts">Weather alerts</string>
     <string name="settings_alerts_desc">Notify me of new MeteoAlarm warnings for my places in Italy.</string>

@@ -19,6 +19,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
+import io.github.hunterfenix.nimbus.core.model.UnitSettings
 
 /** Stato e azioni della schermata impostazioni. Ogni impostazione è salvata subito. */
 class SettingsViewModel(
@@ -46,6 +47,14 @@ class SettingsViewModel(
 
     fun setForecastDays(days: Int) {
         viewModelScope.launch { settings.setForecastDays(days) }
+    }
+
+    // --- Unità di misura (null = automatica)
+    val unitSettings: StateFlow<UnitSettings> = settings.unitSettings
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UnitSettings())
+
+    fun setUnitSettings(units: UnitSettings) {
+        viewModelScope.launch { settings.setUnitSettings(units) }
     }
 
     // --- Posizione del telefono

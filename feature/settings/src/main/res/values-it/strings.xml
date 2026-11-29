@@ -21,6 +21,24 @@
         <item quantity="other">%d giorni</item>
     </plurals>
 
+
+    <string name="settings_section_units">Unità di misura</string>
+    <string name="settings_unit_temperature">Temperatura</string>
+    <string name="settings_unit_wind">Velocità del vento</string>
+    <string name="settings_unit_pressure">Pressione</string>
+    <string name="settings_unit_precipitation">Precipitazioni</string>
+    <string name="settings_unit_automatic">Automatica: %1$s</string>
+    <string name="unit_celsius">Celsius (°C)</string>
+    <string name="unit_fahrenheit">Fahrenheit (°F)</string>
+    <string name="unit_kmh">Chilometri orari (km/h)</string>
+    <string name="unit_ms">Metri al secondo (m/s)</string>
+    <string name="unit_mph">Miglia orarie (mph)</string>
+    <string name="unit_knots">Nodi (kn)</string>
+    <string name="unit_hpa">Ettopascal (hPa)</string>
+    <string name="unit_mmhg">Millimetri di mercurio (mmHg)</string>
+    <string name="unit_inhg">Pollici di mercurio (inHg)</string>
+    <string name="unit_mm">Millimetri (mm)</string>
+    <string name="unit_inches">Pollici (in)</string>
     <string name="settings_section_notifications">Notifiche</string>
     <string name="settings_alerts">Allerte meteo</string>
     <string name="settings_alerts_desc">Avvisami delle nuove allerte MeteoAlarm per le mie località in Italia.</string>

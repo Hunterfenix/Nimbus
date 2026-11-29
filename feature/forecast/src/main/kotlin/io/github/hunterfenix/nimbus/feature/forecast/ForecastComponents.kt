@@ -312,7 +312,7 @@ internal fun DetailsGrid(
                     ForecastSelectors.PressureTrend.Falling -> stringResource(R.string.pressure_falling)
                     ForecastSelectors.PressureTrend.Steady -> stringResource(R.string.pressure_steady)
                 }
-                "$trend (${String.format(Locale.ROOT, "%+.1f", it.deltaHPa)} hPa/3h)"
+                "$trend (${fmt.pressureChange(it.deltaHPa)}/3h)"
             },
         ),
         Tile(

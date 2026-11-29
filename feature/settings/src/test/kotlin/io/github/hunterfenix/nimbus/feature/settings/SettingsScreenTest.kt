@@ -11,7 +11,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.github.takahirom.roborazzi.captureRoboImage
 import io.github.hunterfenix.nimbus.core.model.Appearance
 import io.github.hunterfenix.nimbus.core.model.LocationMode
+import io.github.hunterfenix.nimbus.core.model.PrecipitationUnit
+import io.github.hunterfenix.nimbus.core.model.PressureUnit
+import io.github.hunterfenix.nimbus.core.model.TemperatureUnit
 import io.github.hunterfenix.nimbus.core.model.ThemeMode
+import io.github.hunterfenix.nimbus.core.model.UnitPreferences
+import io.github.hunterfenix.nimbus.core.model.UnitSettings
+import io.github.hunterfenix.nimbus.core.model.WindSpeedUnit
 import io.github.hunterfenix.nimbus.core.ui.locale.AppLanguage
 import io.github.hunterfenix.nimbus.core.ui.theme.NimbusTheme
 import kotlin.test.assertEquals
@@ -85,6 +91,17 @@ class SettingsScreenTest {
         compose.onNodeWithText("Forecast length").performClick()
         compose.onNodeWithText("10 days").performClick()
         assertEquals(10, days)
+    }
+
+    @Test fun `units default to the region and can be fixed one by one`() {
+        var units: UnitSettings? = null
+        val us = UnitPreferences(TemperatureUnit.Fahrenheit, WindSpeedUnit.MilesPerHour, PressureUnit.InchesOfMercury, PrecipitationUnit.Inches)
+        render(state.copy(unitDefaults = us), SettingsActions(onUnits = { units = it }))
+        compose.onNodeWithText("Automatic: Fahrenheit (°F)").performScrollTo().assertExists()
+        compose.onNodeWithText("Automatic: Miles per hour (mph)").performScrollTo().assertExists()
+        compose.onNodeWithText("Temperature").performScrollTo().performClick()
+        compose.onNodeWithText("Celsius (°C)").performClick()
+        assertEquals(UnitSettings(temperature = TemperatureUnit.Celsius), units)
     }
 
     @Test fun `alerts switch toggles from the whole row`() {

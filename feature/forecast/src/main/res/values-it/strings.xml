@@ -77,7 +77,6 @@
     <string name="chart_humidity_desc">Grafico di temperatura, punto di rugiada e umidità relativa</string>
     <string name="legend_model">modello</string>
     <string name="legend_band">80% dei membri dell’ensemble</string>
-    <string name="legend_mm">mm/h</string>
     <string name="legend_probability">probabilità</string>
     <string name="legend_wind">vento</string>
     <string name="legend_gusts">raffiche</string>

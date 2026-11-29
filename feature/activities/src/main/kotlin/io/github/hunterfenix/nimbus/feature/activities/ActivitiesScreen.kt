@@ -54,7 +54,6 @@ import io.github.hunterfenix.nimbus.core.domain.activities.GardenProfile
 import io.github.hunterfenix.nimbus.core.domain.activities.OutdoorProfile
 import io.github.hunterfenix.nimbus.core.domain.activities.SolarProfile
 import io.github.hunterfenix.nimbus.core.model.PvSystem
-import io.github.hunterfenix.nimbus.core.model.UnitPreferences
 import io.github.hunterfenix.nimbus.core.source.SourceError
 import io.github.hunterfenix.nimbus.core.ui.chart.Axis
 import io.github.hunterfenix.nimbus.core.ui.chart.AxisSpec
@@ -73,7 +72,7 @@ import kotlin.math.abs
 import kotlin.math.roundToInt
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
-import io.github.hunterfenix.nimbus.core.ui.locale.rememberAppLocale
+import io.github.hunterfenix.nimbus.core.ui.units.rememberWeatherFormatter
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -123,8 +122,7 @@ internal fun tabLabel(t: ActivityTab) = when (t) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ActivitiesContent(ui: ActivitiesUiState, tab: ActivityTab, onRefresh: () -> Unit, onPv: (PvSystem) -> Unit, modifier: Modifier = Modifier) {
-    val locale = rememberAppLocale()
-    val fmt = remember(locale) { WeatherFormatter(UnitPreferences(), locale) }
+    val fmt = rememberWeatherFormatter()
     val repo = ui.repo
     val data = repo?.data
     val reports = ui.reports
@@ -325,21 +323,21 @@ private fun LazyListScope.outdoorItems(r: OutdoorProfile.Report, zone: ZoneId, n
         Section(stringResource(R.string.outdoor_pressure)) {
             Text(fmt.pressure(r.pressureNow), style = MaterialTheme.typography.headlineMedium)
             Text(stringResource(tendencyLabel(r.tendencyPast)), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            KeyValue(stringResource(R.string.outdoor_past3), signed(r.change3hPast, "hPa"))
-            KeyValue(stringResource(R.string.outdoor_past6), signed(r.change6hPast, "hPa"))
-            KeyValue(stringResource(R.string.outdoor_next6), signed(r.change6hNext, "hPa") + " · " + stringResource(tendencyLabel(r.tendencyNext)))
+            KeyValue(stringResource(R.string.outdoor_past3), fmt.pressureChange(r.change3hPast))
+            KeyValue(stringResource(R.string.outdoor_past6), fmt.pressureChange(r.change6hPast))
+            KeyValue(stringResource(R.string.outdoor_next6), fmt.pressureChange(r.change6hNext) + " · " + stringResource(tendencyLabel(r.tendencyNext)))
             val w = r.window
             if (w.size > 2) {
                 TimeSeriesChart(
                     w.map { it.time }, zone,
                     listOf(
                         ChartLayer.Line(
-                            w.map { it.pressureMsl }, chartPalette().series1,
-                            name = stringResource(R.string.chart_value_pressure), format = { fmt.pressure(it) },
+                            w.map { fmt.toPressure(it.pressureMsl) }, chartPalette().series1,
+                            name = stringResource(R.string.chart_value_pressure), format = fmt::pressureShown,
                         ),
                     ),
                     tooltipTime = { fmt.dayTime(it, zone) },
-                    left = AxisSpec(minSpan = 8.0, format = { it.roundToInt().toString() }),
+                    left = AxisSpec(minSpan = fmt.toPressure(8.0)!!, format = fmt::pressureAxis),
                     now = now, height = 150.dp,
                     hourLabel = { fmt.hourShort(it, zone) }, dayLabel = { fmt.weekdayShort(it.atZone(zone).toLocalDate()) },
                     contentDescription = stringResource(R.string.outdoor_pressure_chart),
@@ -359,16 +357,16 @@ private fun LazyListScope.outdoorItems(r: OutdoorProfile.Report, zone: ZoneId, n
                     next.map { it.time }, zone,
                     listOf(
                         ChartLayer.Line(
-                            next.map { it.windSpeed }, palette.series1,
-                            name = stringResource(R.string.outdoor_legend_wind), format = { fmt.windSpeed(it) },
+                            next.map { fmt.toWindSpeed(it.windSpeed) }, palette.series1,
+                            name = stringResource(R.string.outdoor_legend_wind), format = fmt::windSpeedShown,
                         ),
                         ChartLayer.Line(
-                            next.map { it.windGusts }, palette.series2, dashed = true,
-                            name = stringResource(R.string.outdoor_gusts), format = { fmt.windSpeed(it) },
+                            next.map { fmt.toWindSpeed(it.windGusts) }, palette.series2, dashed = true,
+                            name = stringResource(R.string.outdoor_gusts), format = fmt::windSpeedShown,
                         ),
                         ChartLayer.Arrows(next.map { it.windDirection }, MaterialTheme.colorScheme.onSurfaceVariant),
                     ),
-                    left = AxisSpec(min = 0.0, minSpan = 20.0, format = { it.roundToInt().toString() }),
+                    left = AxisSpec(min = 0.0, minSpan = fmt.toWindSpeed(20.0)!!, format = { it.roundToInt().toString() }),
                     height = 150.dp,
                     hourLabel = { fmt.hourShort(it, zone) }, dayLabel = { fmt.weekdayShort(it.atZone(zone).toLocalDate()) },
                     tooltipTime = { fmt.dayTime(it, zone) },

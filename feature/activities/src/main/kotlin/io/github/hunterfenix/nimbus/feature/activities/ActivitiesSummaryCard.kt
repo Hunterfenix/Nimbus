@@ -22,6 +22,7 @@ import java.util.Locale
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 import io.github.hunterfenix.nimbus.core.ui.locale.rememberAppLocale
+import io.github.hunterfenix.nimbus.core.ui.units.rememberWeatherFormatter
 
 /**
  * Riassunto dei profili sulla pagina previsioni: una riga per attività, tocco = scheda.
@@ -40,6 +41,7 @@ fun ActivitiesSummaryCard(locationId: Long, isActive: Boolean, onOpen: (tab: Int
     val zone = ui.repo?.data?.zone ?: return
     val today = ui.now.atZone(zone).toLocalDate()
     val locale = rememberAppLocale()
+    val fmt = rememberWeatherFormatter()
 
     val astro = r.nights.firstOrNull()?.let { n ->
         val verdict = stringResource(if (n.good) R.string.astro_good else if ((n.score ?: 0) >= 40) R.string.astro_meh else R.string.astro_bad)
@@ -47,7 +49,7 @@ fun ActivitiesSummaryCard(locationId: Long, isActive: Boolean, onOpen: (tab: Int
         "${stringResource(R.string.astro_tonight)}: $verdict (${n.score ?: "–"})" + (if (!n.good && better != null) " · $better" else "")
     } ?: "–"
     val o = r.outdoor
-    val outdoor = o.pressureNow?.let { String.format(Locale.ROOT, "%.0f hPa", it) + ", " + stringResource(tendencyLabel(o.tendencyPast)).lowercase() } ?: "–"
+    val outdoor = o.pressureNow?.let { fmt.pressure(it) + ", " + stringResource(tendencyLabel(o.tendencyPast)).lowercase() } ?: "–"
     val frost = r.garden.nights.firstOrNull { it.risk != GardenProfile.FrostRisk.None }
     val garden = if (frost == null) stringResource(R.string.garden_no_frost)
     else stringResource(

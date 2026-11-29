@@ -25,6 +25,11 @@ import io.github.hunterfenix.nimbus.widget.radar.OPEN_RADAR
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.koin.android.ext.android.inject
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalConfiguration
+import io.github.hunterfenix.nimbus.core.ui.units.LocalUnitPreferences
+import io.github.hunterfenix.nimbus.core.ui.units.RegionalUnits
 
 /**
  * Unica Activity: tutta la navigazione è in Compose (Navigation 3).
@@ -48,8 +53,12 @@ class MainActivity : ComponentActivity() {
         // Tema letto prima del primo frame (DataStore risponde in pochi ms): niente lampo chiaro
         // → scuro all'avvio quando il tema scelto è diverso da quello del telefono.
         val initialAppearance = runBlocking { settings.appearance.first() }
+        val initialUnits = runBlocking { settings.unitSettings.first() }
         setContent {
             val appearance by settings.appearance.collectAsStateWithLifecycle(initialAppearance)
+            val unitSettings by settings.unitSettings.collectAsStateWithLifecycle(initialUnits)
+            // Si ricalcola anche quando cambia la configurazione (es. regione del telefono).
+            val units = remember(unitSettings, LocalConfiguration.current) { RegionalUnits.resolve(unitSettings) }
             val dark = when (appearance.theme) {
                 ThemeMode.System -> isSystemInDarkTheme()
                 ThemeMode.Light -> false
@@ -67,7 +76,9 @@ class MainActivity : ComponentActivity() {
                 // Surface alla radice: fondo e colore del testo del tema per ogni schermata,
                 // anche per quelle che non usano uno Scaffold.
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    NimbusNavigation(openRadar = openRadar)
+                    CompositionLocalProvider(LocalUnitPreferences provides units) {
+                        NimbusNavigation(openRadar = openRadar)
+                    }
                 }
             }
         }

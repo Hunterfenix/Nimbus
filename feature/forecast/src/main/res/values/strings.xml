@@ -77,7 +77,6 @@
     <string name="chart_humidity_desc">Temperature, dew point and relative humidity chart</string>
     <string name="legend_model">model</string>
     <string name="legend_band">80% of ensemble members</string>
-    <string name="legend_mm">mm/h</string>
     <string name="legend_probability">probability</string>
     <string name="legend_wind">wind</string>
     <string name="legend_gusts">gusts</string>

@@ -39,7 +39,6 @@ import io.github.hunterfenix.nimbus.core.data.repository.CompareState
 import io.github.hunterfenix.nimbus.core.domain.models.ModelAgreement
 import io.github.hunterfenix.nimbus.core.model.Forecast
 import io.github.hunterfenix.nimbus.core.model.HourlyPoint
-import io.github.hunterfenix.nimbus.core.model.UnitPreferences
 import io.github.hunterfenix.nimbus.core.model.WeatherModel
 import io.github.hunterfenix.nimbus.core.ui.chart.AxisSpec
 import io.github.hunterfenix.nimbus.core.ui.chart.ChartLayer
@@ -61,7 +60,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
-import io.github.hunterfenix.nimbus.core.ui.locale.rememberAppLocale
+import io.github.hunterfenix.nimbus.core.ui.units.rememberWeatherFormatter
 
 class CompareViewModel(
     private val locationId: Long,
@@ -127,8 +126,7 @@ fun CompareScreen(locationId: Long, onBack: () -> Unit) {
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun CompareContent(state: CompareState, now: Instant, onRefresh: () -> Unit, modifier: Modifier = Modifier) {
-    val locale = rememberAppLocale()
-    val fmt = remember(locale) { WeatherFormatter(UnitPreferences(), locale) }
+    val fmt = rememberWeatherFormatter()
     val zone = state.zone
 
     PullToRefreshBox(state.isRefreshing, onRefresh, modifier.fillMaxSize()) {
@@ -154,19 +152,19 @@ fun CompareContent(state: CompareState, now: Instant, onRefresh: () -> Unit, mod
             }
             item { AgreementCard(state.agreement, fmt) }
             item {
-                CompareChart(stringResource(R.string.chart_temperature), series, zone, now, fmt, AxisSpec(minSpan = 4.0, format = { "${it.roundToInt()}°" }), { fmt.temperature(it) }) { it.temperature }
+                CompareChart(stringResource(R.string.chart_temperature), series, zone, now, fmt, AxisSpec(minSpan = fmt.toTemperatureDelta(4.0), format = { "${it.roundToInt()}°" }), fmt::temperatureShown) { fmt.toTemperature(it.temperature) }
             }
             item {
-                CompareChart(stringResource(R.string.compare_rain_cumulative), series, zone, now, fmt, AxisSpec(min = 0.0, minSpan = 2.0, format = { it.roundToInt().toString() }), { fmt.precipitation(it) }, cumulative = true) { it.precipitation }
+                CompareChart(stringResource(R.string.compare_rain_cumulative), series, zone, now, fmt, AxisSpec(min = 0.0, minSpan = fmt.toPrecipitation(2.0)!!, format = fmt::axisNumber), fmt::precipitationShown, cumulative = true) { fmt.toPrecipitation(it.precipitation) }
             }
             item {
-                CompareChart(stringResource(R.string.chart_wind), series, zone, now, fmt, AxisSpec(min = 0.0, minSpan = 20.0, format = { it.roundToInt().toString() }), { fmt.windSpeed(it) }) { it.windSpeed }
+                CompareChart(stringResource(R.string.chart_wind), series, zone, now, fmt, AxisSpec(min = 0.0, minSpan = fmt.toWindSpeed(20.0)!!, format = { it.roundToInt().toString() }), fmt::windSpeedShown) { fmt.toWindSpeed(it.windSpeed) }
             }
             item {
                 CompareChart(stringResource(R.string.chart_clouds), series, zone, now, fmt, AxisSpec(min = 0.0, max = 100.0, format = { "${it.roundToInt()}%" }), { fmt.percent(it) }) { it.cloudCover }
             }
             item {
-                CompareChart(stringResource(R.string.chart_pressure), series, zone, now, fmt, AxisSpec(minSpan = 10.0, format = { it.roundToInt().toString() }), { fmt.pressure(it) }) { it.pressureMsl }
+                CompareChart(stringResource(R.string.chart_pressure), series, zone, now, fmt, AxisSpec(minSpan = fmt.toPressure(10.0)!!, format = fmt::pressureAxis), fmt::pressureShown) { fmt.toPressure(it.pressureMsl) }
             }
             item {
                 Text(
@@ -201,6 +199,7 @@ private fun CompareChart(
     axis: AxisSpec,
     valueFormat: (Double) -> String,
     cumulative: Boolean = false,
+    /** Valore già nell'unità scelta. */
     value: (HourlyPoint) -> Double?,
 ) {
     val layers = series.models.map { m ->

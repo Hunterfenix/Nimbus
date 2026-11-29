@@ -20,6 +20,11 @@ import io.github.hunterfenix.nimbus.core.data.repository.ForecastState
 import io.github.hunterfenix.nimbus.core.model.EnsembleHour
 import io.github.hunterfenix.nimbus.core.model.EnsembleSummary
 import io.github.hunterfenix.nimbus.core.model.GeoPoint
+import io.github.hunterfenix.nimbus.core.model.PrecipitationUnit
+import io.github.hunterfenix.nimbus.core.model.PressureUnit
+import io.github.hunterfenix.nimbus.core.model.TemperatureUnit
+import io.github.hunterfenix.nimbus.core.model.UnitPreferences
+import io.github.hunterfenix.nimbus.core.model.WindSpeedUnit
 import io.github.hunterfenix.nimbus.core.model.SavedLocation
 import io.github.hunterfenix.nimbus.core.source.SourceError
 import io.github.hunterfenix.nimbus.core.source.openmeteo.OpenMeteoForecastParser
@@ -193,6 +198,29 @@ class ForecastScreenshotTest {
         render(loaded.copy(ensemble = ensemble), ThemeMode.Light)
         compose.onNodeWithText("Small numbers", substring = true).assertExists()
         compose.onRoot().captureRoboImage("src/test/screenshots/hourly_range_en_light.png")
+    }
+
+    /** Unità statunitensi: valori convertiti ovunque, grafici compresi. */
+    @Test
+    @Config(sdk = [36], qualifiers = "en-rUS-w412dp-h2400dp-xxhdpi")
+    fun usUnits() {
+        val us = UnitPreferences(TemperatureUnit.Fahrenheit, WindSpeedUnit.MilesPerHour, PressureUnit.InchesOfMercury, PrecipitationUnit.Inches)
+        compose.setContent {
+            NimbusTheme(themeMode = ThemeMode.Light, dynamicColor = false) {
+                Surface(color = MaterialTheme.colorScheme.surface) {
+                    ForecastContent(ForecastUiState(loaded, now), onRefresh = {}, units = us)
+                }
+            }
+        }
+        for (unit in listOf(" mph", " inHg", " mi")) {
+            assertTrue(
+                compose.onAllNodesWithText(unit, substring = true, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty(),
+                "no value shown in$unit",
+            )
+        }
+        compose.onAllNodesWithText(" km/h", substring = true, useUnmergedTree = true).assertCountEquals(0)
+        compose.onAllNodesWithText("Pressure").onFirst().performScrollTo().performClick()
+        compose.onRoot().captureRoboImage("src/test/screenshots/forecast_en_us_units.png")
     }
 
     @Test fun offlineWithStaleCache() {

@@ -39,8 +39,11 @@ and /e/OS.
   system's per-app language, also available in Android's app settings.
 - **Readable charts**: chart series use a fixed, colorblind-safe palette, so they stay readable
   with any wallpaper or device theme. Touch or drag on a chart to see the time and values.
+- **Units**: temperature (°C, °F), wind (km/h, m/s, mph, kn), pressure (hPa, mmHg, inHg) and
+  precipitation (mm, in). By default each follows the conventions of the phone's region (for
+  example °F, mph and inches in the United States, mph with °C in the United Kingdom).
 - **Settings**: language, theme (system, light or dark, optional wallpaper colors on Android 12+),
-  "My location" mode, alert notifications, Gadgetbridge, and app information, in one screen.
+  forecast length, units, "My location" mode, alert notifications, Gadgetbridge, and app information, in one screen.
 
 ## Privacy
 

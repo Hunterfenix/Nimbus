@@ -36,6 +36,7 @@ import io.github.hunterfenix.nimbus.core.ui.format.WeatherFormatter
 import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 import io.github.hunterfenix.nimbus.core.ui.locale.rememberAppLocale
+import io.github.hunterfenix.nimbus.core.ui.units.LocalUnitPreferences
 
 @Composable
 fun ForecastPage(
@@ -69,7 +70,7 @@ fun ForecastPage(
 fun ForecastContent(
     ui: ForecastUiState,
     onRefresh: () -> Unit,
-    units: UnitPreferences = UnitPreferences(),
+    units: UnitPreferences = LocalUnitPreferences.current,
     onChangeModel: (String) -> Unit = {},
     onCompare: () -> Unit = {},
     extraCard: @Composable () -> Unit = {},

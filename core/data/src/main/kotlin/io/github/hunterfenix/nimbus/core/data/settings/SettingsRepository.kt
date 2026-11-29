@@ -18,6 +18,12 @@ import androidx.datastore.preferences.preferencesDataStore
 import io.github.hunterfenix.nimbus.core.model.LocationMode
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
+import androidx.datastore.preferences.core.MutablePreferences
+import io.github.hunterfenix.nimbus.core.model.PrecipitationUnit
+import io.github.hunterfenix.nimbus.core.model.PressureUnit
+import io.github.hunterfenix.nimbus.core.model.TemperatureUnit
+import io.github.hunterfenix.nimbus.core.model.UnitSettings
+import io.github.hunterfenix.nimbus.core.model.WindSpeedUnit
 
 private val Context.settingsStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
@@ -63,6 +69,25 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     suspend fun setForecastDays(days: Int) {
         require(days in FORECAST_DAY_OPTIONS) { "unsupported forecast length: $days" }
         store.edit { it[FORECAST_DAYS] = days }
+    }
+
+    /** Unità scelte dall'utente; null = automatica (convenzione della regione del telefono). */
+    val unitSettings: Flow<UnitSettings> = store.data.map { prefs ->
+        UnitSettings(
+            temperature = prefs[UNIT_TEMPERATURE].toEnum<TemperatureUnit>(),
+            windSpeed = prefs[UNIT_WIND].toEnum<WindSpeedUnit>(),
+            pressure = prefs[UNIT_PRESSURE].toEnum<PressureUnit>(),
+            precipitation = prefs[UNIT_PRECIPITATION].toEnum<PrecipitationUnit>(),
+        )
+    }
+
+    suspend fun setUnitSettings(units: UnitSettings) {
+        store.edit {
+            it.putOrRemove(UNIT_TEMPERATURE, units.temperature?.name)
+            it.putOrRemove(UNIT_WIND, units.windSpeed?.name)
+            it.putOrRemove(UNIT_PRESSURE, units.pressure?.name)
+            it.putOrRemove(UNIT_PRECIPITATION, units.precipitation?.name)
+        }
     }
 
     /** Impostazioni del radar. */
@@ -144,6 +169,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         val FORECAST_DAY_OPTIONS = listOf(3, 5, 7, 10, 14, 16)
 
         private val FORECAST_DAYS = intPreferencesKey("forecast_days")
+        private val UNIT_TEMPERATURE = stringPreferencesKey("unit_temperature")
+        private val UNIT_WIND = stringPreferencesKey("unit_wind")
+        private val UNIT_PRESSURE = stringPreferencesKey("unit_pressure")
+        private val UNIT_PRECIPITATION = stringPreferencesKey("unit_precipitation")
         private val THEME_MODE = stringPreferencesKey("theme_mode")
         private val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
         private val GADGETBRIDGE = booleanPreferencesKey("gadgetbridge")
@@ -158,4 +187,11 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val RADAR_OPACITY = floatPreferencesKey("radar_opacity")
         private val LIBREWXR_URL = stringPreferencesKey("librewxr_url")
     }
+}
+
+/** Valore salvato → enum; un nome sconosciuto (versione futura o vecchia) vale "automatico". */
+private inline fun <reified E : Enum<E>> String?.toEnum(): E? = this?.let { name -> enumValues<E>().firstOrNull { it.name == name } }
+
+private fun MutablePreferences.putOrRemove(key: Preferences.Key<String>, value: String?) {
+    if (value == null) remove(key) else this[key] = value
 }

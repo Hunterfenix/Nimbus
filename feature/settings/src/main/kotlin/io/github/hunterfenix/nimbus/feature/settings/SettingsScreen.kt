@@ -66,6 +66,14 @@ import io.github.hunterfenix.nimbus.core.ui.location.OpenAppSettingsButton
 import io.github.hunterfenix.nimbus.core.ui.location.rememberLocationModeRequest
 import org.koin.androidx.compose.koinViewModel
 import io.github.hunterfenix.nimbus.core.ui.R as UiR
+import androidx.compose.ui.platform.LocalConfiguration
+import io.github.hunterfenix.nimbus.core.model.PrecipitationUnit
+import io.github.hunterfenix.nimbus.core.model.PressureUnit
+import io.github.hunterfenix.nimbus.core.model.TemperatureUnit
+import io.github.hunterfenix.nimbus.core.model.UnitPreferences
+import io.github.hunterfenix.nimbus.core.model.UnitSettings
+import io.github.hunterfenix.nimbus.core.model.WindSpeedUnit
+import io.github.hunterfenix.nimbus.core.ui.units.RegionalUnits
 
 const val SOURCE_CODE_URL = "https://github.com/Hunterfenix/Nimbus"
 private const val LICENSE_URL = "https://www.gnu.org/licenses/gpl-3.0.html"
@@ -76,6 +84,9 @@ data class SettingsUiState(
     val language: AppLanguage = AppLanguage.System,
     val appearance: Appearance? = null,
     val forecastDays: Int = SettingsRepository.DEFAULT_FORECAST_DAYS,
+    val unitSettings: UnitSettings = UnitSettings(),
+    /** Unità della regione del telefono: quelle usate dove l'utente lascia "automatica". */
+    val unitDefaults: UnitPreferences = UnitPreferences(),
     val locationMode: LocationMode = LocationMode.Off,
     val locationStatus: DeviceLocationStatus = DeviceLocationStatus.Idle,
     val locationDenied: Boolean = false,
@@ -91,6 +102,7 @@ class SettingsActions(
     val onTheme: (ThemeMode) -> Unit = {},
     val onDynamicColor: (Boolean) -> Unit = {},
     val onForecastDays: (Int) -> Unit = {},
+    val onUnits: (UnitSettings) -> Unit = {},
     val onLocationMode: (LocationMode) -> Unit = {},
     val onAlerts: (Boolean) -> Unit = {},
     val onGadgetbridge: (Boolean) -> Unit = {},
@@ -116,6 +128,8 @@ fun SettingsScreen(
     val language = remember { AppLocales.selected(context) }
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
     val forecastDays by viewModel.forecastDays.collectAsStateWithLifecycle()
+    val unitSettings by viewModel.unitSettings.collectAsStateWithLifecycle()
+    val unitDefaults = remember(LocalConfiguration.current) { RegionalUnits.defaults() }
     val locationMode by viewModel.locationMode.collectAsStateWithLifecycle()
     val locationStatus by viewModel.locationStatus.collectAsStateWithLifecycle()
     val locationDenied by viewModel.permissionDenied.collectAsStateWithLifecycle()
@@ -138,6 +152,8 @@ fun SettingsScreen(
             language = language,
             appearance = appearance,
             forecastDays = forecastDays,
+            unitSettings = unitSettings,
+            unitDefaults = unitDefaults,
             locationMode = locationMode,
             locationStatus = locationStatus,
             locationDenied = locationDenied,
@@ -157,6 +173,7 @@ fun SettingsScreen(
             onTheme = viewModel::setThemeMode,
             onDynamicColor = viewModel::setDynamicColor,
             onForecastDays = viewModel::setForecastDays,
+            onUnits = viewModel::setUnitSettings,
             onLocationMode = requestLocationMode,
             onAlerts = { on ->
                 val needsPermission = on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -225,6 +242,34 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions) {
                     stringResource(R.string.settings_forecast_days),
                     pluralStringResource(R.plurals.settings_days, state.forecastDays, state.forecastDays),
                 ) { dialog = SettingsDialog.ForecastDays }
+            }
+
+            // --- Unità di misura
+            item { Divider() }
+            item { SectionHeader(stringResource(R.string.settings_section_units)) }
+            item {
+                SettingRow(
+                    stringResource(R.string.settings_unit_temperature),
+                    unitChoiceLabel(state.unitSettings.temperature, state.unitDefaults.temperature) { temperatureUnitLabel(it) },
+                ) { dialog = SettingsDialog.Temperature }
+            }
+            item {
+                SettingRow(
+                    stringResource(R.string.settings_unit_wind),
+                    unitChoiceLabel(state.unitSettings.windSpeed, state.unitDefaults.windSpeed) { windUnitLabel(it) },
+                ) { dialog = SettingsDialog.Wind }
+            }
+            item {
+                SettingRow(
+                    stringResource(R.string.settings_unit_pressure),
+                    unitChoiceLabel(state.unitSettings.pressure, state.unitDefaults.pressure) { pressureUnitLabel(it) },
+                ) { dialog = SettingsDialog.Pressure }
+            }
+            item {
+                SettingRow(
+                    stringResource(R.string.settings_unit_precipitation),
+                    unitChoiceLabel(state.unitSettings.precipitation, state.unitDefaults.precipitation) { precipitationUnitLabel(it) },
+                ) { dialog = SettingsDialog.Precipitation }
             }
 
             // --- Posizione
@@ -360,11 +405,92 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions) {
                 actions.onForecastDays(choice)
             },
         )
+        SettingsDialog.Temperature -> UnitDialog(
+            R.string.settings_unit_temperature, TemperatureUnit.entries, state.unitSettings.temperature, state.unitDefaults.temperature,
+            label = { temperatureUnitLabel(it) },
+            onDismiss = { dialog = null },
+        ) { dialog = null; actions.onUnits(state.unitSettings.copy(temperature = it)) }
+        SettingsDialog.Wind -> UnitDialog(
+            R.string.settings_unit_wind, WindSpeedUnit.entries, state.unitSettings.windSpeed, state.unitDefaults.windSpeed,
+            label = { windUnitLabel(it) },
+            onDismiss = { dialog = null },
+        ) { dialog = null; actions.onUnits(state.unitSettings.copy(windSpeed = it)) }
+        SettingsDialog.Pressure -> UnitDialog(
+            R.string.settings_unit_pressure, PressureUnit.entries, state.unitSettings.pressure, state.unitDefaults.pressure,
+            label = { pressureUnitLabel(it) },
+            onDismiss = { dialog = null },
+        ) { dialog = null; actions.onUnits(state.unitSettings.copy(pressure = it)) }
+        SettingsDialog.Precipitation -> UnitDialog(
+            R.string.settings_unit_precipitation, PrecipitationUnit.entries, state.unitSettings.precipitation, state.unitDefaults.precipitation,
+            label = { precipitationUnitLabel(it) },
+            onDismiss = { dialog = null },
+        ) { dialog = null; actions.onUnits(state.unitSettings.copy(precipitation = it)) }
         null -> Unit
     }
 }
 
-private enum class SettingsDialog { Language, Theme, ForecastDays }
+private enum class SettingsDialog { Language, Theme, ForecastDays, Temperature, Wind, Pressure, Precipitation }
+
+/** "Automatica: Celsius (°C)" se l'utente non ha scelto, altrimenti l'unità scelta. */
+@Composable
+private fun <U> unitChoiceLabel(choice: U?, default: U, label: @Composable (U) -> String): String =
+    if (choice == null) stringResource(R.string.settings_unit_automatic, label(default)) else label(choice)
+
+/** Scelta di un'unità: la prima voce è "automatica" (null), con l'unità della regione tra parentesi. */
+@Composable
+private fun <U : Any> UnitDialog(
+    title: Int,
+    units: List<U>,
+    selected: U?,
+    default: U,
+    label: @Composable (U) -> String,
+    onDismiss: () -> Unit,
+    onSelect: (U?) -> Unit,
+) {
+    ChoiceDialog(
+        title = stringResource(title),
+        options = listOf<U?>(null) + units,
+        selected = selected,
+        label = { u -> if (u == null) stringResource(R.string.settings_unit_automatic, label(default)) else label(u) },
+        onDismiss = onDismiss,
+        onSelect = onSelect,
+    )
+}
+
+@Composable
+private fun temperatureUnitLabel(u: TemperatureUnit) = stringResource(
+    when (u) {
+        TemperatureUnit.Celsius -> R.string.unit_celsius
+        TemperatureUnit.Fahrenheit -> R.string.unit_fahrenheit
+    },
+)
+
+@Composable
+private fun windUnitLabel(u: WindSpeedUnit) = stringResource(
+    when (u) {
+        WindSpeedUnit.KilometersPerHour -> R.string.unit_kmh
+        WindSpeedUnit.MetersPerSecond -> R.string.unit_ms
+        WindSpeedUnit.MilesPerHour -> R.string.unit_mph
+        WindSpeedUnit.Knots -> R.string.unit_knots
+    },
+)
+
+@Composable
+private fun pressureUnitLabel(u: PressureUnit) = stringResource(
+    when (u) {
+        PressureUnit.Hectopascal -> R.string.unit_hpa
+        PressureUnit.MillimetersOfMercury -> R.string.unit_mmhg
+        PressureUnit.InchesOfMercury -> R.string.unit_inhg
+    },
+)
+
+@Composable
+private fun precipitationUnitLabel(u: PrecipitationUnit) = stringResource(
+    when (u) {
+        PrecipitationUnit.Millimeters -> R.string.unit_mm
+        PrecipitationUnit.Inches -> R.string.unit_inches
+    },
+)
 
 private fun locationProblem(mode: LocationMode, status: DeviceLocationStatus, denied: Boolean): Int? = when {
     denied -> UiR.string.location_status_no_permission

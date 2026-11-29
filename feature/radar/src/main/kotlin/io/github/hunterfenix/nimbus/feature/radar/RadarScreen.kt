@@ -60,7 +60,7 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 import io.github.hunterfenix.nimbus.core.ui.R as UiR
-import io.github.hunterfenix.nimbus.core.ui.locale.rememberAppLocale
+import io.github.hunterfenix.nimbus.core.ui.units.rememberWeatherFormatter
 
 val radarFeatureModule = module {
     viewModelOf(::RadarViewModel)
@@ -116,8 +116,7 @@ private fun ControlPanel(
     onRefresh: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val locale = rememberAppLocale()
-    val fmt = remember(locale) { WeatherFormatter(locale = locale) }
+    val fmt = rememberWeatherFormatter()
     val context = LocalContext.current
     val frames = state.timeline?.frames.orEmpty()
     val frame = frames.getOrNull(state.frameIndex)

@@ -73,31 +73,32 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
 
         when (tab) {
             ChartTab.Temperature -> {
-                val temps = hours.map { it.temperature }
-                val low = times.map { ens?.get(it)?.temperatureP10 }
-                val high = times.map { ens?.get(it)?.temperatureP90 }
+                val temps = hours.map { fmt.toTemperature(it.temperature) }
+                val low = times.map { fmt.toTemperature(ens?.get(it)?.temperatureP10) }
+                val high = times.map { fmt.toTemperature(ens?.get(it)?.temperatureP90) }
                 TimeSeriesChart(
                     times, zone,
                     layers = listOf(
                         ChartLayer.Band(
                             low, high, palette.series1.copy(alpha = 0.22f),
-                            name = stringResource(R.string.tooltip_range), format = { fmt.temperature(it) },
+                            name = stringResource(R.string.tooltip_range), format = fmt::temperatureShown,
                         ),
                         ChartLayer.Line(
                             temps, palette.series1,
-                            name = stringResource(R.string.legend_temperature), format = { fmt.temperature(it) },
+                            name = stringResource(R.string.legend_temperature), format = fmt::temperatureShown,
                         ),
                     ),
-                    left = AxisSpec(minSpan = 4.0, format = { "${fmt.axisNumber(it)}°" }),
+                    left = AxisSpec(minSpan = fmt.toTemperatureDelta(4.0), format = { "${fmt.axisNumber(it)}°" }),
                     isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel, tooltipTime = tooltipTime,
                     contentDescription = stringResource(
                         R.string.chart_temperature_desc,
-                        fmt.temperature(temps.filterNotNull().minOrNull()), fmt.temperature(temps.filterNotNull().maxOrNull()),
+                        temps.filterNotNull().minOrNull()?.let(fmt::temperatureShown).orEmpty(),
+                        temps.filterNotNull().maxOrNull()?.let(fmt::temperatureShown).orEmpty(),
                     ),
                 )
             }
             ChartTab.Precipitation -> {
-                val mm = hours.map { it.precipitation }
+                val mm = hours.map { fmt.toPrecipitation(it.precipitation) }
                 // Probabilità dai membri dell'ensemble; se manca, quella fornita dal modello.
                 val prob = hours.map { h -> ens?.get(h.time)?.precipitationProbability ?: h.precipitationProbability }
                 TimeSeriesChart(
@@ -105,32 +106,32 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                     layers = listOf(
                         ChartLayer.Bars(
                             mm, palette.series1,
-                            name = stringResource(R.string.tooltip_precipitation), format = { fmt.precipitation(it) },
+                            name = stringResource(R.string.tooltip_precipitation), format = fmt::precipitationShown,
                         ),
                         ChartLayer.Line(
                             prob, palette.series2, dashed = true, axis = Axis.Right,
                             name = stringResource(R.string.legend_probability), format = { fmt.percent(it) },
                         ),
                     ),
-                    left = AxisSpec(min = 0.0, minSpan = 2.0, format = { fmt.axisNumber(it) }),
+                    left = AxisSpec(min = 0.0, minSpan = fmt.toPrecipitation(2.0)!!, format = { fmt.axisNumber(it) }),
                     right = AxisSpec(min = 0.0, max = 100.0, format = { "${it.roundToInt()}%" }),
                     isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel, tooltipTime = tooltipTime,
-                    contentDescription = stringResource(R.string.chart_precip_desc, fmt.precipitation(mm.filterNotNull().sum())),
+                    contentDescription = stringResource(R.string.chart_precip_desc, fmt.precipitationShown(mm.filterNotNull().sum())),
                 )
             }
             ChartTab.Wind -> {
-                val speed = hours.map { it.windSpeed }
-                val gusts = hours.map { it.windGusts }
+                val speed = hours.map { fmt.toWindSpeed(it.windSpeed) }
+                val gusts = hours.map { fmt.toWindSpeed(it.windGusts) }
                 TimeSeriesChart(
                     times, zone,
                     layers = listOf(
                         ChartLayer.Line(
                             speed, palette.series1,
-                            name = stringResource(R.string.legend_wind), format = { fmt.windSpeed(it) },
+                            name = stringResource(R.string.legend_wind), format = fmt::windSpeedShown,
                         ),
                         ChartLayer.Line(
                             gusts, palette.series2, dashed = true,
-                            name = stringResource(R.string.legend_gusts), format = { fmt.windSpeed(it) },
+                            name = stringResource(R.string.legend_gusts), format = fmt::windSpeedShown,
                         ),
                         ChartLayer.Arrows(
                             hours.map { it.windDirection }, MaterialTheme.colorScheme.onSurfaceVariant,
@@ -138,9 +139,9 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                             format = { compass[UnitConverter.compassSector(it)] },
                         ),
                     ),
-                    left = AxisSpec(min = 0.0, minSpan = 20.0, format = { fmt.axisNumber(it) }),
+                    left = AxisSpec(min = 0.0, minSpan = fmt.toWindSpeed(20.0)!!, format = { fmt.axisNumber(it) }),
                     isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel, tooltipTime = tooltipTime,
-                    contentDescription = stringResource(R.string.chart_wind_desc, fmt.windSpeed(gusts.filterNotNull().maxOrNull())),
+                    contentDescription = stringResource(R.string.chart_wind_desc, gusts.filterNotNull().maxOrNull()?.let(fmt::windSpeedShown).orEmpty()),
                 )
             }
             ChartTab.Clouds -> {
@@ -166,15 +167,15 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                 )
             }
             ChartTab.Pressure -> {
-                val p = hours.map { it.pressureMsl }
+                val p = hours.map { fmt.toPressure(it.pressureMsl) }
                 TimeSeriesChart(
                     times, zone,
                     layers = listOf(
-                        ChartLayer.Line(p, palette.series1, name = stringResource(R.string.tooltip_pressure), format = { fmt.pressure(it) }),
+                        ChartLayer.Line(p, palette.series1, name = stringResource(R.string.tooltip_pressure), format = fmt::pressureShown),
                     ),
-                    left = AxisSpec(minSpan = 10.0, format = { fmt.axisNumber(it) }),
+                    left = AxisSpec(minSpan = fmt.toPressure(10.0)!!, format = fmt::pressureAxis),
                     isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel, tooltipTime = tooltipTime,
-                    contentDescription = stringResource(R.string.chart_pressure_desc, fmt.pressure(p.firstOrNull()), fmt.pressure(p.lastOrNull())),
+                    contentDescription = stringResource(R.string.chart_pressure_desc, p.firstOrNull()?.let(fmt::pressureShown).orEmpty(), p.lastOrNull()?.let(fmt::pressureShown).orEmpty()),
                 )
             }
             ChartTab.Humidity -> {
@@ -182,19 +183,19 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                     times, zone,
                     layers = listOf(
                         ChartLayer.Line(
-                            hours.map { it.temperature }, palette.series1,
-                            name = stringResource(R.string.legend_temperature), format = { fmt.temperature(it) },
+                            hours.map { fmt.toTemperature(it.temperature) }, palette.series1,
+                            name = stringResource(R.string.legend_temperature), format = fmt::temperatureShown,
                         ),
                         ChartLayer.Line(
-                            hours.map { it.dewPoint }, palette.series2, dotted = true,
-                            name = stringResource(R.string.legend_dew_point), format = { fmt.temperature(it) },
+                            hours.map { fmt.toTemperature(it.dewPoint) }, palette.series2, dotted = true,
+                            name = stringResource(R.string.legend_dew_point), format = fmt::temperatureShown,
                         ),
                         ChartLayer.Line(
                             hours.map { it.relativeHumidity }, palette.series3, dashed = true, axis = Axis.Right,
                             name = stringResource(R.string.legend_humidity), format = { fmt.percent(it) },
                         ),
                     ),
-                    left = AxisSpec(minSpan = 4.0, format = { "${fmt.axisNumber(it)}°" }),
+                    left = AxisSpec(minSpan = fmt.toTemperatureDelta(4.0), format = { "${fmt.axisNumber(it)}°" }),
                     right = AxisSpec(min = 0.0, max = 100.0, format = { "${it.roundToInt()}%" }),
                     isNight = night, now = now, hourLabel = hourLabel, dayLabel = dayLabel, tooltipTime = tooltipTime,
                     contentDescription = stringResource(R.string.chart_humidity_desc),
@@ -215,7 +216,7 @@ internal fun ChartsCard(hours: List<HourlyPoint>, ensemble: EnsembleSummary?, zo
                 ),
             ),
             ChartTab.Precipitation to listOf(
-                LegendItem(palette.series1, stringResource(R.string.legend_mm), LegendMark.Block),
+                LegendItem(palette.series1, fmt.precipitationUnit + "/h", LegendMark.Block),
                 LegendItem(palette.series2, stringResource(R.string.legend_probability), LegendMark.Dashed),
             ),
             ChartTab.Wind to listOf(
