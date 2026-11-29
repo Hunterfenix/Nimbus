@@ -166,6 +166,16 @@ class ForecastScreenshotTest {
         compose.onRoot().captureRoboImage("src/test/screenshots/first_launch_en_dark.png")
     }
 
+    /** La previsione giornaliera mostra solo i giorni scelti nelle impostazioni. */
+    @Test fun dailyForecastFollowsTheConfiguredLength() {
+        compose.setContent {
+            NimbusTheme(themeMode = ThemeMode.Light, dynamicColor = false) {
+                ForecastContent(ForecastUiState(loaded, now, forecastDays = 2), onRefresh = {})
+            }
+        }
+        compose.onNodeWithText("Previsione a 2 giorni").assertExists()
+    }
+
     @Test fun offlineWithStaleCache() {
         render(loaded.copy(fetchedAt = now.minusSeconds(5 * 3600), error = SourceError.Network), ThemeMode.Light)
         compose.onNodeWithText("Offline: mostro l’ultima previsione scaricata").assertExists()

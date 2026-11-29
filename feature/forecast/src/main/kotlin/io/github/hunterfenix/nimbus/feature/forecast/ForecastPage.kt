@@ -29,6 +29,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import io.github.hunterfenix.nimbus.core.data.settings.SettingsRepository
 import io.github.hunterfenix.nimbus.core.domain.forecast.ForecastSelectors
 import io.github.hunterfenix.nimbus.core.model.UnitPreferences
 import io.github.hunterfenix.nimbus.core.ui.format.WeatherFormatter
@@ -95,7 +96,9 @@ fun ForecastContent(
             else -> {
                 // Ricalcolate solo quando cambiano i dati o il minuto, non a ogni frame
                 // dell'animazione di pull-to-refresh.
-                val sel = remember(forecast, ui.now, data.ensemble) { Selection.of(forecast, ui.now, data.ensemble) }
+                val sel = remember(forecast, ui.now, data.ensemble, ui.forecastDays) {
+                    Selection.of(forecast, ui.now, data.ensemble, ui.forecastDays)
+                }
                 val hours = sel.hours
                 val today = sel.today
                 val currentHour = sel.currentHour
@@ -181,6 +184,7 @@ private class Selection(
             f: io.github.hunterfenix.nimbus.core.model.Forecast,
             now: java.time.Instant,
             ens: io.github.hunterfenix.nimbus.core.model.EnsembleSummary?,
+            forecastDays: Int = SettingsRepository.DEFAULT_FORECAST_DAYS,
         ): Selection {
             val nowcast = ForecastSelectors.nowcastSteps(f, now)
             return Selection(
@@ -189,7 +193,7 @@ private class Selection(
                 currentHour = ForecastSelectors.currentHour(f, now),
                 nowcast = nowcast,
                 nowcastSummary = ForecastSelectors.summarizeNowcast(nowcast),
-                days = ForecastSelectors.upcomingDays(f, now),
+                days = ForecastSelectors.upcomingDays(f, now).take(forecastDays),
                 ensembleProbability = ens?.hours?.mapNotNull { h -> h.precipitationProbability?.let { h.time to it } }?.toMap().orEmpty(),
                 ensembleDays = ens?.days?.associateBy { it.date }.orEmpty(),
             )

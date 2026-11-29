@@ -40,6 +40,14 @@ class SettingsViewModel(
         viewModelScope.launch { settings.setDynamicColor(enabled) }
     }
 
+    // --- Previsione
+    val forecastDays: StateFlow<Int> = settings.forecastDays
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), SettingsRepository.DEFAULT_FORECAST_DAYS)
+
+    fun setForecastDays(days: Int) {
+        viewModelScope.launch { settings.setForecastDays(days) }
+    }
+
     // --- Posizione del telefono
     val locationMode: StateFlow<LocationMode> = deviceLocation.mode
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), LocationMode.Off)

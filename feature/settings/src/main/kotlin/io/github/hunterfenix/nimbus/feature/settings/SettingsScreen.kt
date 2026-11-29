@@ -55,6 +55,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import io.github.hunterfenix.nimbus.core.data.location.DeviceLocationStatus
+import io.github.hunterfenix.nimbus.core.data.settings.SettingsRepository
 import io.github.hunterfenix.nimbus.core.model.Appearance
 import io.github.hunterfenix.nimbus.core.model.LocationMode
 import io.github.hunterfenix.nimbus.core.model.ThemeMode
@@ -74,6 +75,7 @@ data class SettingsUiState(
     val appVersion: String,
     val language: AppLanguage = AppLanguage.System,
     val appearance: Appearance? = null,
+    val forecastDays: Int = SettingsRepository.DEFAULT_FORECAST_DAYS,
     val locationMode: LocationMode = LocationMode.Off,
     val locationStatus: DeviceLocationStatus = DeviceLocationStatus.Idle,
     val locationDenied: Boolean = false,
@@ -88,6 +90,7 @@ class SettingsActions(
     val onLanguage: (AppLanguage) -> Unit = {},
     val onTheme: (ThemeMode) -> Unit = {},
     val onDynamicColor: (Boolean) -> Unit = {},
+    val onForecastDays: (Int) -> Unit = {},
     val onLocationMode: (LocationMode) -> Unit = {},
     val onAlerts: (Boolean) -> Unit = {},
     val onGadgetbridge: (Boolean) -> Unit = {},
@@ -112,6 +115,7 @@ fun SettingsScreen(
     // viene ricreata e questo valore si rilegge.
     val language = remember { AppLocales.selected(context) }
     val appearance by viewModel.appearance.collectAsStateWithLifecycle()
+    val forecastDays by viewModel.forecastDays.collectAsStateWithLifecycle()
     val locationMode by viewModel.locationMode.collectAsStateWithLifecycle()
     val locationStatus by viewModel.locationStatus.collectAsStateWithLifecycle()
     val locationDenied by viewModel.permissionDenied.collectAsStateWithLifecycle()
@@ -130,7 +134,16 @@ fun SettingsScreen(
 
     SettingsContent(
         state = SettingsUiState(
-            appVersion, language, appearance, locationMode, locationStatus, locationDenied, alertsOn, notificationsDenied, gadgetbridge,
+            appVersion = appVersion,
+            language = language,
+            appearance = appearance,
+            forecastDays = forecastDays,
+            locationMode = locationMode,
+            locationStatus = locationStatus,
+            locationDenied = locationDenied,
+            alertsOn = alertsOn,
+            notificationsDenied = notificationsDenied,
+            gadgetbridge = gadgetbridge,
         ),
         actions = SettingsActions(
             onBack = onBack,
@@ -143,6 +156,7 @@ fun SettingsScreen(
             },
             onTheme = viewModel::setThemeMode,
             onDynamicColor = viewModel::setDynamicColor,
+            onForecastDays = viewModel::setForecastDays,
             onLocationMode = requestLocationMode,
             onAlerts = { on ->
                 val needsPermission = on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -201,6 +215,16 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions) {
                         )
                     }
                 }
+            }
+
+            // --- Previsione
+            item { Divider() }
+            item { SectionHeader(stringResource(R.string.settings_section_forecast)) }
+            item {
+                SettingRow(
+                    stringResource(R.string.settings_forecast_days),
+                    pluralStringResource(R.plurals.settings_days, state.forecastDays, state.forecastDays),
+                ) { dialog = SettingsDialog.ForecastDays }
             }
 
             // --- Posizione
@@ -325,11 +349,22 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions) {
                 actions.onTheme(choice)
             },
         )
+        SettingsDialog.ForecastDays -> ChoiceDialog(
+            title = stringResource(R.string.settings_forecast_days),
+            options = SettingsRepository.FORECAST_DAY_OPTIONS,
+            selected = state.forecastDays,
+            label = { pluralStringResource(R.plurals.settings_days, it, it) },
+            onDismiss = { dialog = null },
+            onSelect = { choice ->
+                dialog = null
+                actions.onForecastDays(choice)
+            },
+        )
         null -> Unit
     }
 }
 
-private enum class SettingsDialog { Language, Theme }
+private enum class SettingsDialog { Language, Theme, ForecastDays }
 
 private fun locationProblem(mode: LocationMode, status: DeviceLocationStatus, denied: Boolean): Int? = when {
     denied -> UiR.string.location_status_no_permission

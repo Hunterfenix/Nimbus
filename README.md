@@ -15,7 +15,8 @@ and /e/OS.
 ## Features
 
 - **Forecast**: current conditions, a 2-hour precipitation nowcast (15-minute steps), 48-hour
-  charts (temperature, precipitation, wind, clouds, pressure, humidity) and a 16-day outlook.
+  charts (temperature, precipitation, wind, clouds, pressure, humidity) and a daily forecast
+  (7 days by default, configurable from 3 to 16).
 - **Weather models**: choose a model per location (best match, ICON-2I, ECMWF IFS,
   ICON-EU/D2/seamless, AROME HD, ARPEGE, GFS). Each model is offered only where it covers
   the point. In Italy, **Auto Italia** blends ICON-2I (2 km) with ECMWF for the longer range.

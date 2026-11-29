@@ -78,6 +78,15 @@ class SettingsScreenTest {
         assertEquals(AppLanguage.Italian, chosen)
     }
 
+    @Test fun `forecast length defaults to 7 days and can be changed`() {
+        var days: Int? = null
+        render(state, SettingsActions(onForecastDays = { days = it }))
+        compose.onNodeWithText("7 days").assertExists()
+        compose.onNodeWithText("Forecast length").performClick()
+        compose.onNodeWithText("10 days").performClick()
+        assertEquals(10, days)
+    }
+
     @Test fun `alerts switch toggles from the whole row`() {
         var alerts: Boolean? = null
         render(state.copy(alertsOn = false), SettingsActions(onAlerts = { alerts = it }))

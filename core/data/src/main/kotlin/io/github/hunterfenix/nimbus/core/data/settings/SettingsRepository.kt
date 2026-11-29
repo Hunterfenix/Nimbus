@@ -6,6 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import io.github.hunterfenix.nimbus.core.model.Appearance
@@ -52,6 +53,16 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun setDynamicColor(enabled: Boolean) {
         store.edit { it[DYNAMIC_COLOR] = enabled }
+    }
+
+    /** Giorni mostrati nella previsione giornaliera (si scaricano comunque tutti: servono anche altrove). */
+    val forecastDays: Flow<Int> = store.data.map { prefs ->
+        prefs[FORECAST_DAYS]?.takeIf { it in FORECAST_DAY_OPTIONS } ?: DEFAULT_FORECAST_DAYS
+    }
+
+    suspend fun setForecastDays(days: Int) {
+        require(days in FORECAST_DAY_OPTIONS) { "unsupported forecast length: $days" }
+        store.edit { it[FORECAST_DAYS] = days }
     }
 
     /** Impostazioni del radar. */
@@ -124,19 +135,27 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         }
     }
 
-    private companion object {
-        val THEME_MODE = stringPreferencesKey("theme_mode")
-        val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
-        val GADGETBRIDGE = booleanPreferencesKey("gadgetbridge")
-        val PV_KWP = floatPreferencesKey("pv_kwp")
-        val PV_TILT = floatPreferencesKey("pv_tilt")
-        val PV_AZIMUTH = floatPreferencesKey("pv_azimuth")
-        val PV_LOSS = floatPreferencesKey("pv_loss")
-        val ALERT_NOTIFICATIONS = booleanPreferencesKey("alert_notifications")
-        val NOTIFIED_ALERTS = stringSetPreferencesKey("notified_alerts")
-        val LOCATION_MODE = stringPreferencesKey("location_mode")
-        val RADAR_PROVIDER = stringPreferencesKey("radar_provider")
-        val RADAR_OPACITY = floatPreferencesKey("radar_opacity")
-        val LIBREWXR_URL = stringPreferencesKey("librewxr_url")
+    companion object {
+        /**
+         * 7 giorni: la convenzione più diffusa nelle app meteo e, più o meno, il limite oltre
+         * il quale la dispersione dell'ensemble diventa ampia. Fino a 16 (il massimo di Open-Meteo).
+         */
+        const val DEFAULT_FORECAST_DAYS = 7
+        val FORECAST_DAY_OPTIONS = listOf(3, 5, 7, 10, 14, 16)
+
+        private val FORECAST_DAYS = intPreferencesKey("forecast_days")
+        private val THEME_MODE = stringPreferencesKey("theme_mode")
+        private val DYNAMIC_COLOR = booleanPreferencesKey("dynamic_color")
+        private val GADGETBRIDGE = booleanPreferencesKey("gadgetbridge")
+        private val PV_KWP = floatPreferencesKey("pv_kwp")
+        private val PV_TILT = floatPreferencesKey("pv_tilt")
+        private val PV_AZIMUTH = floatPreferencesKey("pv_azimuth")
+        private val PV_LOSS = floatPreferencesKey("pv_loss")
+        private val ALERT_NOTIFICATIONS = booleanPreferencesKey("alert_notifications")
+        private val NOTIFIED_ALERTS = stringSetPreferencesKey("notified_alerts")
+        private val LOCATION_MODE = stringPreferencesKey("location_mode")
+        private val RADAR_PROVIDER = stringPreferencesKey("radar_provider")
+        private val RADAR_OPACITY = floatPreferencesKey("radar_opacity")
+        private val LIBREWXR_URL = stringPreferencesKey("librewxr_url")
     }
 }

@@ -14,6 +14,13 @@
     <string name="settings_dynamic_color">Colori dallo sfondo</string>
     <string name="settings_dynamic_color_desc">Pulsanti e intestazioni prendono i colori dallo sfondo del telefono. I grafici mantengono i propri colori per restare leggibili.</string>
 
+    <string name="settings_section_forecast">Previsioni</string>
+    <string name="settings_forecast_days">Durata della previsione</string>
+    <plurals name="settings_days">
+        <item quantity="one">%d giorno</item>
+        <item quantity="other">%d giorni</item>
+    </plurals>
+
     <string name="settings_section_notifications">Notifiche</string>
     <string name="settings_alerts">Allerte meteo</string>
     <string name="settings_alerts_desc">Avvisami delle nuove allerte MeteoAlarm per le mie località in Italia.</string>
