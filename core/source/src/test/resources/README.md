@@ -9,3 +9,4 @@
 | `forecast_auto_italia_real.json` | **Reale** (2026-11-29 00:11Z): `models=italia_meteo_arpae_icon_2i,ecmwf_ifs`, stesse variabili dell'app. Colonne con suffisso in hourly/daily/minutely_15, `current` senza suffisso; ICON-2I 62 h, niente UV né probabilità. |
 | `forecast_icon_eu_real.json` | **Reale**: `models=dwd_icon_eu`, colonne senza suffisso. |
 | `compare_real.json` | **Reale**: i 6 modelli del confronto a Guidonia. |
+| `activity_auto_italia_real.json` | **Reale** (2026-11-29): richiesta dei profili attività, Auto Italia, past_days=7, forecast_days=7, tilt=30, azimuth=0. |

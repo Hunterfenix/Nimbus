@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.floatPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
+import io.github.hunterfenix.nimbus.core.model.PvSystem
 import io.github.hunterfenix.nimbus.core.model.RadarProvider
 import io.github.hunterfenix.nimbus.core.source.radar.RainViewerApiSource
 import androidx.datastore.preferences.preferencesDataStore
@@ -75,7 +76,31 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[NOTIFIED_ALERTS] = (it[NOTIFIED_ALERTS].orEmpty() intersect keep) + ids }
     }
 
+    /** Impianto fotovoltaico per la stima di produzione (profilo "Fotovoltaico"). */
+    val pvSystem: Flow<PvSystem> = store.data.map { prefs ->
+        val d = PvSystem()
+        PvSystem(
+            peakKw = prefs[PV_KWP]?.toDouble() ?: d.peakKw,
+            tiltDeg = prefs[PV_TILT]?.toDouble() ?: d.tiltDeg,
+            azimuthDeg = prefs[PV_AZIMUTH]?.toDouble() ?: d.azimuthDeg,
+            systemLoss = prefs[PV_LOSS]?.toDouble() ?: d.systemLoss,
+        )
+    }
+
+    suspend fun setPvSystem(pv: PvSystem) {
+        store.edit {
+            it[PV_KWP] = pv.peakKw.coerceIn(0.1, 100.0).toFloat()
+            it[PV_TILT] = pv.tiltDeg.coerceIn(0.0, 90.0).toFloat()
+            it[PV_AZIMUTH] = pv.azimuthDeg.coerceIn(-180.0, 180.0).toFloat()
+            it[PV_LOSS] = pv.systemLoss.coerceIn(0.0, 0.5).toFloat()
+        }
+    }
+
     private companion object {
+        val PV_KWP = floatPreferencesKey("pv_kwp")
+        val PV_TILT = floatPreferencesKey("pv_tilt")
+        val PV_AZIMUTH = floatPreferencesKey("pv_azimuth")
+        val PV_LOSS = floatPreferencesKey("pv_loss")
         val ALERT_NOTIFICATIONS = booleanPreferencesKey("alert_notifications")
         val NOTIFIED_ALERTS = stringSetPreferencesKey("notified_alerts")
         val LOCATION_MODE = stringPreferencesKey("location_mode")

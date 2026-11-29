@@ -37,7 +37,12 @@ import org.koin.androidx.compose.koinViewModel
 import org.koin.core.parameter.parametersOf
 
 @Composable
-fun ForecastPage(locationId: Long, isActive: Boolean, onCompare: (Long) -> Unit = {}) {
+fun ForecastPage(
+    locationId: Long,
+    isActive: Boolean,
+    onCompare: (Long) -> Unit = {},
+    extraCard: @Composable () -> Unit = {},
+) {
     // Chiave per località: ogni pagina ha il suo ViewModel, che sopravvive alla rotazione.
     val viewModel: ForecastViewModel = koinViewModel(key = "forecast-$locationId") { parametersOf(locationId) }
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -54,6 +59,7 @@ fun ForecastPage(locationId: Long, isActive: Boolean, onCompare: (Long) -> Unit 
         onChangeModel = viewModel::setModel,
         onCompare = { onCompare(locationId) },
         onAlertNotifications = viewModel::setAlertNotifications,
+        extraCard = extraCard,
     )
 }
 
@@ -67,6 +73,7 @@ fun ForecastContent(
     onChangeModel: (String) -> Unit = {},
     onCompare: () -> Unit = {},
     onAlertNotifications: (Boolean) -> Unit = {},
+    extraCard: @Composable () -> Unit = {},
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val fmt = remember(locale, units) { WeatherFormatter(units, locale) }
@@ -122,6 +129,7 @@ fun ForecastContent(
                     item { DetailsGrid(forecast, currentHour, today, ui.now, fmt, camsUv(ui.air, ui.now)) }
                     item { DailyCard(days, ui.now, forecast.zone, fmt, sel.ensembleDays) }
                     ui.air?.let { aq -> item { AirQualityCard(aq, ui.now, fmt) } }
+                    item { extraCard() }
                     // Senza allerte attive la scheda sta più in basso (serve per l'interruttore notifiche).
                     ui.alerts?.takeIf { it.alerts.none { a -> a.isActiveOrUpcoming(ui.now) } }?.let { a ->
                         item { AlertsCard(a, ui.alertNotifications, ui.now, forecast.zone, fmt, onAlertNotifications) }

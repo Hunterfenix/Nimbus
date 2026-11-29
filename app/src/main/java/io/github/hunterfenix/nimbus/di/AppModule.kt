@@ -10,6 +10,9 @@ import io.github.hunterfenix.nimbus.core.data.alerts.AlertRepository
 import io.github.hunterfenix.nimbus.core.data.alerts.BackgroundScheduler
 import io.github.hunterfenix.nimbus.core.data.alerts.RegionData
 import io.github.hunterfenix.nimbus.core.data.repository.AirQualityRepository
+import io.github.hunterfenix.nimbus.core.data.repository.ActivityRepository
+import io.github.hunterfenix.nimbus.core.source.openmeteo.OpenMeteoActivitySource
+import io.github.hunterfenix.nimbus.feature.activities.activitiesFeatureModule
 import io.github.hunterfenix.nimbus.core.data.repository.CompareRepository
 import io.github.hunterfenix.nimbus.core.source.alerts.MeteoAlarmSource
 import io.github.hunterfenix.nimbus.core.source.openmeteo.OpenMeteoAirQualitySource
@@ -78,6 +81,7 @@ val networkModule = module {
     single { RadarRepository(get(), get()) }
     single { OpenMeteoAirQualitySource(get()) }
     single { MeteoAlarmSource(get()) }
+    single { OpenMeteoActivitySource(get(), get()) }
 }
 
 /** Persistenza e repository: singleton, così app e (in futuro) widget condividono cache e lock. */
@@ -100,6 +104,7 @@ val dataModule = module {
     }
     single { CompareRepository(get(), get(), get()) }
     single { AirQualityRepository(get(), get()) }
+    single { ActivityRepository(get(), get(), get()) }
     // Confini regionali caricati solo al primo uso (lazy): ~130 KB di JSON, non all'avvio.
     single { AlertRepository(get(), { RegionData.load(androidContext()) }, get()) }
     single<BackgroundScheduler> { WorkBackgroundScheduler(androidContext()) }
@@ -114,5 +119,5 @@ val dataModule = module {
 val appModule = module {
     // Un Clock iniettato rende testabili TTL di cache e "aggiornato alle" (nei test: Clock.fixed).
     single<Clock> { Clock.systemDefaultZone() }
-    includes(networkModule, dataModule, forecastFeatureModule, locationsFeatureModule, radarFeatureModule)
+    includes(networkModule, dataModule, forecastFeatureModule, locationsFeatureModule, radarFeatureModule, activitiesFeatureModule)
 }

@@ -12,6 +12,8 @@ import io.github.hunterfenix.nimbus.feature.forecast.compare.CompareScreen
 import io.github.hunterfenix.nimbus.BuildConfig
 import io.github.hunterfenix.nimbus.feature.locations.LocationsScreen
 import io.github.hunterfenix.nimbus.feature.radar.RadarScreen
+import io.github.hunterfenix.nimbus.feature.activities.ActivitiesScreen
+import io.github.hunterfenix.nimbus.feature.activities.ActivitiesSummaryCard
 import kotlinx.serialization.Serializable
 
 /**
@@ -30,6 +32,10 @@ data class CompareRoute(val locationId: Long) : NavKey
 
 @Serializable
 data class RadarRoute(val focusLocationId: Long? = null) : NavKey
+
+/** [tab] = indice di [io.github.hunterfenix.nimbus.feature.activities.ActivityTab]. */
+@Serializable
+data class ActivitiesRoute(val locationId: Long, val tab: Int = 0) : NavKey
 
 @Composable
 fun NimbusNavigation(openRadar: Boolean = false) {
@@ -52,6 +58,9 @@ fun NimbusNavigation(openRadar: Boolean = false) {
                     onOpenLocations = { backStack.add(LocationsRoute) },
                     onOpenCompare = { id -> backStack.add(CompareRoute(id)) },
                     onOpenRadar = { id -> backStack.add(RadarRoute(id)) },
+                    extraCard = { id, active ->
+                        ActivitiesSummaryCard(id, active, onOpen = { tab -> backStack.add(ActivitiesRoute(id, tab)) })
+                    },
                 )
             }
             entry<RadarRoute> { key ->
@@ -60,6 +69,9 @@ fun NimbusNavigation(openRadar: Boolean = false) {
                     userAgent = "Nimbus/${BuildConfig.VERSION_NAME}",
                     onBack = { backStack.removeLastOrNull() },
                 )
+            }
+            entry<ActivitiesRoute> { key ->
+                ActivitiesScreen(locationId = key.locationId, initialTab = key.tab, onBack = { backStack.removeLastOrNull() })
             }
             entry<CompareRoute> { key ->
                 CompareScreen(locationId = key.locationId, onBack = { backStack.removeLastOrNull() })

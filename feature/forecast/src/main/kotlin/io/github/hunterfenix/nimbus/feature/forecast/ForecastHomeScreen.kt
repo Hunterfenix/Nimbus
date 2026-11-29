@@ -66,6 +66,8 @@ fun ForecastHomeScreen(
     onOpenLocations: () -> Unit,
     onOpenCompare: (Long) -> Unit = {},
     onOpenRadar: (Long?) -> Unit = {},
+    /** Scheda extra per pagina (i profili attività, da un altro modulo feature). */
+    extraCard: @Composable (locationId: Long, isActive: Boolean) -> Unit = { _, _ -> },
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val locations by viewModel.locations.collectAsStateWithLifecycle()
@@ -94,7 +96,7 @@ fun ForecastHomeScreen(
             onUseLocation = { requestMode(LocationMode.Approximate) },
             onSearch = onOpenLocations,
         )
-        else -> LocationsPager(list, targetLocationId, status, mode ?: LocationMode.Off, onOpenLocations, onOpenCompare, onOpenRadar)
+        else -> LocationsPager(list, targetLocationId, status, mode ?: LocationMode.Off, onOpenLocations, onOpenCompare, onOpenRadar, extraCard)
     }
 }
 
@@ -117,6 +119,7 @@ private fun LocationsPager(
     onOpenLocations: () -> Unit,
     onOpenCompare: (Long) -> Unit,
     onOpenRadar: (Long?) -> Unit,
+    extraCard: @Composable (Long, Boolean) -> Unit,
 ) {
     val pager = rememberPagerState { list.size }
     // Porta il pager sulla località richiesta una sola volta (non a ogni ricomposizione).
@@ -165,11 +168,13 @@ private fun LocationsPager(
                 key = { list[it].id },
                 modifier = Modifier.fillMaxSize(),
             ) { page ->
+                val active = pager.settledPage == page
                 ForecastPage(
                     locationId = list[page].id,
                     // Solo la pagina "ferma" sullo schermo aggiorna: scorrere non scarica nulla.
-                    isActive = pager.settledPage == page,
+                    isActive = active,
                     onCompare = onOpenCompare,
+                    extraCard = { extraCard(list[page].id, active) },
                 )
             }
         }

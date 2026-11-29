@@ -51,3 +51,15 @@ private object AutoItaliaHorizon {
     fun lastIconHour(raw: String): Instant? =
         OpenMeteoForecastParser.parse(raw, "_italia_meteo_arpae_icon_2i").hourly.lastOrNull { it.temperature != null }?.time
 }
+
+class RealActivityResponseTest {
+    @Test fun `activity response merges icon-2i and ecmwf per column`() {
+        val raw = javaClass.getResource("/activity_auto_italia_real.json")!!.readText()
+        val d = OpenMeteoActivitySource(HttpClientFactory.create("t"), OpenMeteoConfig()).parse(raw, WeatherModels.AUTO_ITALIA)
+        assertEquals(336, d.hours.size) // 7 giorni passati + 7 futuri
+        assertEquals(14, d.days.size)
+        assertTrue(d.hours.count { it.gti != null } > 330)
+        assertTrue(d.hours.count { it.temperature != null } > 330)
+        assertTrue(d.days.all { it.et0 != null && it.sunrise != null })
+    }
+}
