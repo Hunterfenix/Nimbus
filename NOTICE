@@ -32,6 +32,14 @@ Weather data and services (attribution is also shown in the app)
   - Radar-DPC, Italian Civil Protection Department (Dipartimento della Protezione Civile):
     CC BY-SA ("Radar-DPC").
   - RainViewer (api.rainviewer.com): free API for personal use, with attribution.
+  - Snow tracker: core/domain/.../snow/RadarPalette.kt contains the colour values of the
+    "Universal Blue" scheme (rain and snow palettes) from RainViewer's public colour table
+    (rainviewer.com/api/color-schemes.html), used to decode radar tiles. They are data, not code.
+    The radar tiles in core/domain/src/test/resources/radar/ were downloaded on 9 December 2026
+    from LibreWXR and RainViewer and are used only as test fixtures.
+    Wet-bulb temperature: empirical formula of R. Stull, "Wet-Bulb Temperature from Relative
+    Humidity and Air Temperature", J. Appl. Meteor. Climatol. 50 (2011).
+  - Notification icon ic_stat_snow: Material Icons "ac_unit" (Google, Apache License 2.0).
   - Activity profiles: radiation (GHI, DNI, diffuse, tilted plane) and FAO-56 ET₀ from
     Open-Meteo (CC BY 4.0). The default system losses (14 %) follow PVWatts (NREL).
   - Air quality: Copernicus Atmosphere Monitoring Service (CAMS) via Open-Meteo,

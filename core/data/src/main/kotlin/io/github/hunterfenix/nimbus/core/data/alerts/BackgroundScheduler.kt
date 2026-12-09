@@ -6,4 +6,7 @@ package io.github.hunterfenix.nimbus.core.data.alerts
  */
 interface BackgroundScheduler {
     fun setAlertChecks(enabled: Boolean)
+
+    /** Snow tracker: controllo ogni 15 minuti (il minimo di WorkManager). */
+    fun setSnowChecks(enabled: Boolean)
 }

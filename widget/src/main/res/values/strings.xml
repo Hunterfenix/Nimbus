@@ -14,4 +14,13 @@
     <string name="alert_channel_name">Weather alerts</string>
     <string name="alert_channel_description">MeteoAlarm warnings for the regions of your locations</string>
     <string name="alert_notification_window">%1$s – %2$s</string>
+    <string name="snow_channel_name">Snow tracker</string>
+    <string name="snow_channel_description">Notifies when radar, temperature and forecast agree that it is snowing at one of your places</string>
+    <string name="snow_title">It\'s snowing in %1$s</string>
+    <string name="snow_intensity_light">light</string>
+    <string name="snow_intensity_moderate">moderate</string>
+    <string name="snow_intensity_heavy">heavy</string>
+    <string name="snow_detail_radar">Confirmed by radar: %1$s snow</string>
+    <string name="snow_detail_temperature">Temperature %1$s, wet-bulb %2$s</string>
+    <string name="snow_detail_next_hour">Expected in the next hour: %1$s</string>
 </resources>

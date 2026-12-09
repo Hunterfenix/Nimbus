@@ -14,4 +14,13 @@
     <string name="alert_channel_name">Allerte meteo</string>
     <string name="alert_channel_description">Allerte MeteoAlarm per le regioni delle tue località</string>
     <string name="alert_notification_window">%1$s – %2$s</string>
+    <string name="snow_channel_name">Snow tracker</string>
+    <string name="snow_channel_description">Avvisa quando radar, temperatura e previsione confermano che nevica in una delle tue località</string>
+    <string name="snow_title">Sta nevicando a %1$s</string>
+    <string name="snow_intensity_light">debole</string>
+    <string name="snow_intensity_moderate">moderata</string>
+    <string name="snow_intensity_heavy">intensa</string>
+    <string name="snow_detail_radar">Confermata dal radar: neve %1$s</string>
+    <string name="snow_detail_temperature">Temperatura %1$s, bulbo umido %2$s</string>
+    <string name="snow_detail_next_hour">Prevista nella prossima ora: %1$s</string>
 </resources>

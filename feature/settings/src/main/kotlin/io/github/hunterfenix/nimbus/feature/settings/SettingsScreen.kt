@@ -91,6 +91,7 @@ data class SettingsUiState(
     val locationStatus: DeviceLocationStatus = DeviceLocationStatus.Idle,
     val locationDenied: Boolean = false,
     val alertsOn: Boolean = false,
+    val snowTrackerOn: Boolean = false,
     val notificationsDenied: Boolean = false,
     val gadgetbridge: SettingsViewModel.GadgetbridgeUi = SettingsViewModel.GadgetbridgeUi(),
 )
@@ -105,6 +106,7 @@ class SettingsActions(
     val onUnits: (UnitSettings) -> Unit = {},
     val onLocationMode: (LocationMode) -> Unit = {},
     val onAlerts: (Boolean) -> Unit = {},
+    val onSnowTracker: (Boolean) -> Unit = {},
     val onGadgetbridge: (Boolean) -> Unit = {},
     val onSendGadgetbridge: () -> Unit = {},
     val onOpenUrl: (String) -> Unit = {},
@@ -134,12 +136,27 @@ fun SettingsScreen(
     val locationStatus by viewModel.locationStatus.collectAsStateWithLifecycle()
     val locationDenied by viewModel.permissionDenied.collectAsStateWithLifecycle()
     val alertsOn by viewModel.alertNotifications.collectAsStateWithLifecycle()
+    val snowTrackerOn by viewModel.snowTracker.collectAsStateWithLifecycle()
     val gadgetbridge by viewModel.gadgetbridge.collectAsStateWithLifecycle()
     val requestLocationMode = rememberLocationModeRequest(viewModel::onLocationModeChosen)
     var notificationsDenied by rememberSaveable { mutableStateOf(false) }
+    // Due interruttori condividono lo stesso permesso: si ricorda quale l'ha chiesto.
+    var permissionFor by rememberSaveable { mutableStateOf(NOTIFY_ALERTS) }
     val notificationPermission = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         notificationsDenied = !granted
-        if (granted) viewModel.setAlertNotifications(true)
+        if (granted) {
+            if (permissionFor == NOTIFY_SNOW) viewModel.setSnowTracker(true) else viewModel.setAlertNotifications(true)
+        }
+    }
+    fun withNotificationPermission(target: String, on: Boolean, apply: (Boolean) -> Unit) {
+        val needsPermission = on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+        if (needsPermission) {
+            permissionFor = target
+            notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            apply(on)
+        }
     }
     LifecycleResumeEffect(Unit) {
         viewModel.checkGadgetbridge() // può essere stato installato nel frattempo
@@ -158,6 +175,7 @@ fun SettingsScreen(
             locationStatus = locationStatus,
             locationDenied = locationDenied,
             alertsOn = alertsOn,
+            snowTrackerOn = snowTrackerOn,
             notificationsDenied = notificationsDenied,
             gadgetbridge = gadgetbridge,
         ),
@@ -175,11 +193,8 @@ fun SettingsScreen(
             onForecastDays = viewModel::setForecastDays,
             onUnits = viewModel::setUnitSettings,
             onLocationMode = requestLocationMode,
-            onAlerts = { on ->
-                val needsPermission = on && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
-                if (needsPermission) notificationPermission.launch(Manifest.permission.POST_NOTIFICATIONS) else viewModel.setAlertNotifications(on)
-            },
+            onAlerts = { on -> withNotificationPermission(NOTIFY_ALERTS, on, viewModel::setAlertNotifications) },
+            onSnowTracker = { on -> withNotificationPermission(NOTIFY_SNOW, on, viewModel::setSnowTracker) },
             onGadgetbridge = viewModel::setGadgetbridge,
             onSendGadgetbridge = viewModel::sendGadgetbridgeNow,
             onOpenUrl = { uriHandler.openUri(it) },
@@ -303,6 +318,14 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions) {
                     description = stringResource(R.string.settings_alerts_desc),
                     checked = state.alertsOn,
                     onCheckedChange = actions.onAlerts,
+                )
+            }
+            item {
+                SwitchRow(
+                    title = stringResource(R.string.settings_snow_tracker),
+                    description = stringResource(R.string.settings_snow_tracker_desc),
+                    checked = state.snowTrackerOn,
+                    onCheckedChange = actions.onSnowTracker,
                 )
             }
             if (state.notificationsDenied) {
@@ -593,3 +616,6 @@ internal fun <T> ChoiceDialog(
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.settings_cancel)) } },
     )
 }
+
+private const val NOTIFY_ALERTS = "alerts"
+private const val NOTIFY_SNOW = "snow"

@@ -83,6 +83,18 @@ class SettingsViewModel(
         }
     }
 
+    // --- Snow tracker
+    val snowTracker: StateFlow<Boolean> = settings.snowTracker
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    /** Come per le allerte: il permesso delle notifiche è già stato chiesto dalla UI. */
+    fun setSnowTracker(enabled: Boolean) {
+        viewModelScope.launch {
+            settings.setSnowTracker(enabled)
+            scheduler.setSnowChecks(enabled)
+        }
+    }
+
     // --- Gadgetbridge
     data class GadgetbridgeUi(val available: Boolean = false, val enabled: Boolean = false, val lastSent: Int? = null)
 

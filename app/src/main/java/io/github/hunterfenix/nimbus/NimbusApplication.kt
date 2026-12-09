@@ -34,7 +34,9 @@ class NimbusApplication : Application() {
         // Controllo allerte: ripianificato all'avvio se l'utente l'ha attivato (KEEP: nessun duplicato).
         val koin = GlobalContext.get()
         koin.get<CoroutineScope>().launch {
-            if (koin.get<SettingsRepository>().alertNotifications.first()) koin.get<BackgroundScheduler>().setAlertChecks(true)
+            val settings = koin.get<SettingsRepository>()
+            if (settings.alertNotifications.first()) koin.get<BackgroundScheduler>().setAlertChecks(true)
+            if (settings.snowTracker.first()) koin.get<BackgroundScheduler>().setSnowChecks(true)
         }
     }
 }

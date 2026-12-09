@@ -110,4 +110,13 @@ class SettingsScreenTest {
         compose.onNodeWithText("Weather alerts").performScrollTo().performClick()
         assertEquals(true, alerts)
     }
+
+    @Test fun `snow tracker has its own switch`() {
+        var snow: Boolean? = null
+        var alerts: Boolean? = null
+        render(state.copy(snowTrackerOn = true), SettingsActions(onSnowTracker = { snow = it }, onAlerts = { alerts = it }))
+        compose.onNodeWithText("Snow tracker").performScrollTo().performClick()
+        assertEquals(false, snow)
+        assertEquals(null, alerts)
+    }
 }

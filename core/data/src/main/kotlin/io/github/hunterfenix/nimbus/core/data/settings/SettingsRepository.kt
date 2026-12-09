@@ -16,6 +16,7 @@ import io.github.hunterfenix.nimbus.core.model.RadarProvider
 import io.github.hunterfenix.nimbus.core.source.radar.RainViewerApiSource
 import androidx.datastore.preferences.preferencesDataStore
 import io.github.hunterfenix.nimbus.core.model.LocationMode
+import java.time.Instant
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import androidx.datastore.preferences.core.MutablePreferences
@@ -131,6 +132,33 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     }
 
     /**
+     * Snow tracker: notifica quando nevica davvero in una località salvata. Opt-in, perché
+     * scarica il radar in background (solo quando la previsione in cache rende la neve possibile).
+     */
+    val snowTracker: Flow<Boolean> = store.data.map { it[SNOW_TRACKER] ?: false }
+
+    suspend fun setSnowTracker(enabled: Boolean) {
+        store.edit {
+            it[SNOW_TRACKER] = enabled
+            if (!enabled) it.remove(SNOW_STATE)
+        }
+    }
+
+    /** Località dove la neve è confermata → ultimo istante della conferma (isteresi delle notifiche). */
+    val snowState: Flow<Map<Long, Instant>> = store.data.map { prefs ->
+        prefs[SNOW_STATE].orEmpty().mapNotNull { entry ->
+            val (id, epoch) = entry.split(':').takeIf { it.size == 2 } ?: return@mapNotNull null
+            val l = id.toLongOrNull() ?: return@mapNotNull null
+            val e = epoch.toLongOrNull() ?: return@mapNotNull null
+            l to Instant.ofEpochSecond(e)
+        }.toMap()
+    }
+
+    suspend fun setSnowState(state: Map<Long, Instant>) {
+        store.edit { it[SNOW_STATE] = state.map { (id, t) -> "$id:${t.epochSecond}" }.toSet() }
+    }
+
+    /**
      * Invio del meteo a Gadgetbridge (broadcast locale, nessun server): opt-in, perché passa
      * coordinate e previsioni a un'altra app.
      */
@@ -182,6 +210,8 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val PV_LOSS = floatPreferencesKey("pv_loss")
         private val ALERT_NOTIFICATIONS = booleanPreferencesKey("alert_notifications")
         private val NOTIFIED_ALERTS = stringSetPreferencesKey("notified_alerts")
+        private val SNOW_TRACKER = booleanPreferencesKey("snow_tracker")
+        private val SNOW_STATE = stringSetPreferencesKey("snow_state")
         private val LOCATION_MODE = stringPreferencesKey("location_mode")
         private val RADAR_PROVIDER = stringPreferencesKey("radar_provider")
         private val RADAR_OPACITY = floatPreferencesKey("radar_opacity")

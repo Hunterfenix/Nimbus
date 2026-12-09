@@ -25,6 +25,8 @@ import io.github.hunterfenix.nimbus.core.data.settings.SettingsRepository
 import io.github.hunterfenix.nimbus.core.model.AlertLevel
 import io.github.hunterfenix.nimbus.core.model.WeatherAlert
 import io.github.hunterfenix.nimbus.widget.R
+import io.github.hunterfenix.nimbus.widget.snow.SnowCheckWorker
+import io.github.hunterfenix.nimbus.widget.snow.SnowNotifier
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -134,7 +136,24 @@ class WorkBackgroundScheduler(private val context: Context) : BackgroundSchedule
         )
     }
 
+    override fun setSnowChecks(enabled: Boolean) {
+        val wm = WorkManager.getInstance(context)
+        if (!enabled) {
+            wm.cancelUniqueWork(SNOW_WORK)
+            return
+        }
+        SnowNotifier.ensureChannel(context)
+        // 15 minuti è il minimo di WorkManager; il primo filtro è offline, quindi costa poco.
+        wm.enqueueUniquePeriodicWork(
+            SNOW_WORK, ExistingPeriodicWorkPolicy.KEEP,
+            PeriodicWorkRequestBuilder<SnowCheckWorker>(15, TimeUnit.MINUTES)
+                .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                .build(),
+        )
+    }
+
     private companion object {
         const val WORK = "alert-check"
+        const val SNOW_WORK = "snow-check"
     }
 }
