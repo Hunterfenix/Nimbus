@@ -8,7 +8,7 @@ plugins {
 }
 
 /** Versione mostrata all'utente; usata anche nel nome degli APK. */
-val appVersionName = "0.8.0"
+val appVersionName = "0.9.0"
 
 /**
  * Firma della release, fuori dal repository. In ordine di priorità:
@@ -42,7 +42,7 @@ android {
 
     defaultConfig {
         applicationId = "io.github.hunterfenix.nimbus"
-        versionCode = 13
+        versionCode = 14
         versionName = appVersionName
     }
 

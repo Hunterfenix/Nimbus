@@ -95,6 +95,14 @@ class SettingsViewModel(
         }
     }
 
+    // --- Neve al suolo (satellite)
+    val snowCover: StateFlow<Boolean> = settings.snowCover
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+
+    fun setSnowCover(enabled: Boolean) {
+        viewModelScope.launch { settings.setSnowCover(enabled) }
+    }
+
     // --- Gadgetbridge
     data class GadgetbridgeUi(val available: Boolean = false, val enabled: Boolean = false, val lastSent: Int? = null)
 

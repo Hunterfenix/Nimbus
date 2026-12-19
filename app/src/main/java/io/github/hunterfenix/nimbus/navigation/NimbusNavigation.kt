@@ -14,6 +14,10 @@ import io.github.hunterfenix.nimbus.feature.locations.LocationsScreen
 import io.github.hunterfenix.nimbus.feature.radar.RadarScreen
 import io.github.hunterfenix.nimbus.feature.activities.ActivitiesScreen
 import io.github.hunterfenix.nimbus.feature.activities.ActivitiesSummaryCard
+import io.github.hunterfenix.nimbus.feature.activities.SnowCoverCard
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.ui.unit.dp
 import io.github.hunterfenix.nimbus.feature.settings.SettingsScreen
 import kotlinx.serialization.Serializable
 
@@ -64,7 +68,10 @@ fun NimbusNavigation(openRadar: Boolean = false) {
                     onOpenRadar = { id -> backStack.add(RadarRoute(id)) },
                     onOpenSettings = { backStack.add(SettingsRoute) },
                     extraCard = { id, active ->
-                        ActivitiesSummaryCard(id, active, onOpen = { tab -> backStack.add(ActivitiesRoute(id, tab)) })
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            SnowCoverCard(id, active)
+                            ActivitiesSummaryCard(id, active, onOpen = { tab -> backStack.add(ActivitiesRoute(id, tab)) })
+                        }
                     },
                 )
             }

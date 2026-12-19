@@ -118,4 +118,19 @@
     <string name="summary_frost">Gelata %1$s</string>
     <string name="summary_frost_possible">Gelo possibile %1$s</string>
     <string name="summary_solar">Oggi ≈ %1$.1f kWh, domani ≈ %2$.1f kWh</string>
+    <string name="snow_cover_title">Neve</string>
+    <string name="snow_cover_ground">Al suolo</string>
+    <string name="snow_cover_snowfall">Nevicate</string>
+    <string name="snow_cover_today">Oggi</string>
+    <string name="snow_cover_snow">neve</string>
+    <string name="snow_cover_patchy">neve a chiazze</string>
+    <string name="snow_cover_none">nessuna neve</string>
+    <string name="snow_cover_seen">%1$s · vista da %2$s, %3$s</string>
+    <string name="snow_cover_cloudy">nuvole da %1$d giorni: il satellite non vede il suolo</string>
+    <string name="snow_cover_unreachable">dati satellitari non disponibili</string>
+    <string name="snow_cover_last_snowfall">ultima il %1$s: %2$s · 14 giorni: %3$s</string>
+    <string name="snow_cover_no_snowfall">nessuna negli ultimi 14 giorni</string>
+    <string name="snow_cover_day_today">oggi</string>
+    <string name="snow_cover_day_yesterday">ieri</string>
+    <string name="snow_cover_note">Al suolo: satelliti NASA (MODIS/VIIRS, circa 500 m); con le nuvole vale l\'ultimo giorno sereno. Nevicate: modello di previsione.</string>
 </resources>

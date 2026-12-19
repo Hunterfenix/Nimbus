@@ -42,6 +42,8 @@
     <string name="settings_section_notifications">Notifiche</string>
     <string name="settings_alerts">Allerte meteo</string>
     <string name="settings_alerts_desc">Avvisami delle nuove allerte MeteoAlarm per le mie località in Italia.</string>
+    <string name="settings_snow_cover">Neve al suolo</string>
+    <string name="settings_snow_cover_desc">Mostra in ogni località se i satelliti NASA vedono neve al suolo e l\'ultima nevicata. Aggiunge NASA GIBS (gibs.earthdata.nasa.gov) ai servizi contattati; si inviano solo numeri di tile della mappa, larghi circa 150 km.</string>
     <string name="settings_snow_tracker">Snow tracker</string>
     <string name="settings_snow_tracker_desc">Avvisami quando nevica davvero in una delle mie località: la neve è confermata solo se radar, temperatura di bulbo umido e previsione concordano. Controllo ogni 15 minuti; il radar si scarica solo quando la previsione rende possibile la neve.</string>
     <string name="settings_notifications_blocked">Le notifiche di Nimbus sono disattivate nelle impostazioni di Android.</string>

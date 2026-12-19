@@ -32,6 +32,9 @@ data class PlaceSearchResult(
     val timezone: String?,
     val population: Long?,
 ) {
+    /** Punto scritto come coordinate (id negativo), non un toponimo GeoNames. */
+    val isCoordinate: Boolean get() = geonameId < 0
+
     /** "Provincia di Roma, Lazio, Italia" senza ripetizioni né buchi. */
     val subtitle: String
         get() = listOfNotNull(admin2, admin1, country)

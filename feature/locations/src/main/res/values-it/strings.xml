@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="locations_title">Località</string>
-    <string name="search_hint">Cerca una città o un paese</string>
+    <string name="search_hint">Cerca una località o coordinate (42.44, 13.56)</string>
+    <string name="search_coordinates">Punto esatto</string>
     <string name="search_no_results">Nessuna località trovata</string>
     <string name="search_error_network">Nessuna connessione: la ricerca richiede internet</string>
     <string name="search_error_rate_limited">Troppe richieste al servizio di ricerca, riprova più tardi</string>

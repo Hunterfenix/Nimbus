@@ -118,4 +118,19 @@
     <string name="summary_frost">Frost on %1$s</string>
     <string name="summary_frost_possible">Possible frost on %1$s</string>
     <string name="summary_solar">Today ≈ %1$.1f kWh, tomorrow ≈ %2$.1f kWh</string>
+    <string name="snow_cover_title">Snow</string>
+    <string name="snow_cover_ground">On the ground</string>
+    <string name="snow_cover_snowfall">Snowfall</string>
+    <string name="snow_cover_today">Today</string>
+    <string name="snow_cover_snow">snow</string>
+    <string name="snow_cover_patchy">patchy snow</string>
+    <string name="snow_cover_none">no snow</string>
+    <string name="snow_cover_seen">%1$s · seen by %2$s, %3$s</string>
+    <string name="snow_cover_cloudy">clouds for %1$d days: the satellite cannot see the ground</string>
+    <string name="snow_cover_unreachable">satellite data unavailable</string>
+    <string name="snow_cover_last_snowfall">last on %1$s: %2$s · 14 days: %3$s</string>
+    <string name="snow_cover_no_snowfall">none in the last 14 days</string>
+    <string name="snow_cover_day_today">today</string>
+    <string name="snow_cover_day_yesterday">yesterday</string>
+    <string name="snow_cover_note">Ground: NASA satellites (MODIS/VIIRS, about 500 m); under clouds the last clear day counts. Snowfall: forecast model.</string>
 </resources>

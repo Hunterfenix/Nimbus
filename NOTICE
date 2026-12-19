@@ -39,6 +39,14 @@ Weather data and services (attribution is also shown in the app)
     from LibreWXR and RainViewer and are used only as test fixtures.
     Wet-bulb temperature: empirical formula of R. Stull, "Wet-Bulb Temperature from Relative
     Humidity and Air Temperature", J. Appl. Meteor. Climatol. 50 (2011).
+  - Snow on the ground: NASA Global Imagery Browse Services (GIBS), daily NDSI Snow Cover from
+    MODIS (Aqua) and VIIRS (NOAA-20, NOAA-21). NASA imagery is in the public domain; requested
+    attribution: "We acknowledge the use of imagery provided by services from NASA's Global
+    Imagery Browse Services (GIBS), part of NASA's Earth Science Data and Information System
+    (ESDIS)." core/domain/.../snow/SnowCover.kt contains the values of GIBS's public colour map
+    MODIS_NDSI_Snow_Cover.xml (data, not code); the tiles in core/domain/src/test/resources/
+    snowcover/ were downloaded on 19 December 2026 and are used only as test fixtures.
+  - Elevation of typed coordinates: Open-Meteo Elevation API (Copernicus DEM GLO-90).
   - Notification icon ic_stat_snow: Material Icons "ac_unit" (Google, Apache License 2.0).
   - Activity profiles: radiation (GHI, DNI, diffuse, tilted plane) and FAO-56 ET₀ from
     Open-Meteo (CC BY 4.0). The default system losses (14 %) follow PVWatts (NREL).

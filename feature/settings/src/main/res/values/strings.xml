@@ -42,6 +42,8 @@
     <string name="settings_section_notifications">Notifications</string>
     <string name="settings_alerts">Weather alerts</string>
     <string name="settings_alerts_desc">Notify me of new MeteoAlarm warnings for my places in Italy.</string>
+    <string name="settings_snow_cover">Snow on the ground</string>
+    <string name="settings_snow_cover_desc">Show on each place whether NASA satellites see snow on the ground, and the latest snowfall. Adds NASA GIBS (gibs.earthdata.nasa.gov) to the contacted services; only map tile numbers are sent, about 150 km wide.</string>
     <string name="settings_snow_tracker">Snow tracker</string>
     <string name="settings_snow_tracker_desc">Notify me when it is really snowing at one of my places: snow is confirmed only when radar, wet-bulb temperature and forecast agree. Checks every 15 minutes; the radar is downloaded only when the forecast makes snow possible.</string>
     <string name="settings_notifications_blocked">Notifications are turned off for Nimbus in Android settings.</string>

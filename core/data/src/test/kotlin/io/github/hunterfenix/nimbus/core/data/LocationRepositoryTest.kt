@@ -37,6 +37,33 @@ class LocationRepositoryTest {
         assertEquals(GeoPoint(41.9936, 12.7224), repo.observeLocations().first().single().point)
     }
 
+    @Test fun `typed coordinates become an exact point without geocoding`() = runTest {
+        var geocoded = false
+        val g = object : GeocodingSource {
+            override val id = "g"
+            override val displayName = "g"
+            override val capabilities = setOf(Capability.Geocoding)
+            override suspend fun search(query: String, language: String, count: Int): List<PlaceSearchResult> {
+                geocoded = true
+                return emptyList()
+            }
+        }
+        val r = LocationRepository(dao, g) { 2134.0 }
+        val result = r.search("42.4425, 13.5586", "it").single()
+        assertEquals(false, geocoded) // il testo non va al geocoding
+        assertEquals("42.4425, 13.5586", result.name)
+        assertEquals(GeoPoint(42.4425, 13.5586), result.point)
+        assertEquals(2134.0, result.elevation)
+        assertEquals("2134 m", result.subtitle)
+        assertEquals(true, result.isCoordinate)
+        // Stesso punto scritto in un altro formato → stesso id → nessun doppione
+        val again = r.search("42°26'33\"N 13°33'31\"E", "it").single()
+        assertEquals(result.geonameId, again.geonameId)
+        assertEquals(r.add(result), r.add(again))
+        r.search("Roma", "it")
+        assertEquals(true, geocoded)
+    }
+
     @Test fun `move reorders and keeps a compact order`() = runTest {
         val a = repo.add(place(1, "A"))
         repo.add(place(2, "B"))

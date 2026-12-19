@@ -160,7 +160,11 @@ private fun SearchResults(state: SearchState, onPick: (PlaceSearchResult) -> Uni
                     ListItem(
                         supportingContent = {
                             val elevation = place.elevation?.let { " · ${it.roundToInt()} m" }.orEmpty()
-                            Text(place.subtitle + elevation)
+                            if (place.isCoordinate) {
+                                Text(stringResource(R.string.search_coordinates) + elevation)
+                            } else {
+                                Text(place.subtitle + elevation)
+                            }
                         },
                         leadingContent = { Icon(Icons.Filled.Place, contentDescription = null) },
                         modifier = Modifier.clickable(onClickLabel = stringResource(R.string.action_add)) { onPick(place) },

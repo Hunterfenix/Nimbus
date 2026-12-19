@@ -101,6 +101,14 @@ class WeatherFormatter(
         PrecipitationUnit.Inches -> "${twoDecimals.format(v)} in"
     }
 
+    /** Neve fresca: in cm (o pollici con le unità imperiali), un decimale. */
+    fun snow(cm: Double?): String = cm?.let {
+        when (units.precipitation) {
+            PrecipitationUnit.Millimeters -> "${oneDecimal.format(it)} cm"
+            PrecipitationUnit.Inches -> "${oneDecimal.format(it / 2.54)} in"
+        }
+    } ?: DASH
+
     /** inHg con due decimali (29,92): le variazioni utili sono di centesimi. */
     fun pressureShown(v: Double): String = when (units.pressure) {
         PressureUnit.InchesOfMercury -> "${twoDecimals.format(v)} inHg"

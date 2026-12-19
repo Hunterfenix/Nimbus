@@ -31,6 +31,10 @@ import io.github.hunterfenix.nimbus.core.domain.refresh.RefreshPolicy
 import io.github.hunterfenix.nimbus.core.source.ForecastSource
 import io.github.hunterfenix.nimbus.core.source.GeocodingSource
 import io.github.hunterfenix.nimbus.core.source.http.HttpClientFactory
+import io.github.hunterfenix.nimbus.core.source.openmeteo.OpenMeteoElevationSource
+import io.github.hunterfenix.nimbus.core.source.openmeteo.OpenMeteoSnowfallSource
+import io.github.hunterfenix.nimbus.core.source.satellite.GibsSnowCoverSource
+import io.github.hunterfenix.nimbus.core.data.repository.SnowCoverRepository
 import io.github.hunterfenix.nimbus.core.source.openmeteo.OpenMeteoConfig
 import io.github.hunterfenix.nimbus.core.source.openmeteo.OpenMeteoForecastSource
 import io.github.hunterfenix.nimbus.core.source.openmeteo.OpenMeteoGeocodingSource
@@ -85,6 +89,8 @@ val networkModule = module {
         )
     }
     single { RadarRepository(get(), get()) }
+    single { GibsSnowCoverSource(get()) }
+    single { OpenMeteoSnowfallSource(get(), get()) }
     single { OpenMeteoAirQualitySource(get()) }
     single { MeteoAlarmSource(get()) }
     single { OpenMeteoActivitySource(get(), get()) }
@@ -96,7 +102,8 @@ val dataModule = module {
     single { get<NimbusDatabase>().locationDao() }
     single { get<NimbusDatabase>().forecastCacheDao() }
     single { RefreshPolicy() }
-    single { LocationRepository(get(), get()) }
+    single { OpenMeteoElevationSource(get(), get()) }
+    single { LocationRepository(get(), get(), get<OpenMeteoElevationSource>()::elevation) }
     // Ogni download riuscito ridisegna subito i widget (stessa cache, nessuna chiamata in più).
     // Un'unica DatasetCache: lock e stato condivisi tra previsione, ensemble e confronto.
     single { DatasetCache(get(), get(), get()) }
@@ -120,6 +127,7 @@ val dataModule = module {
     single { CompareRepository(get(), get(), get()) }
     single { AirQualityRepository(get(), get()) }
     single { ActivityRepository(get(), get(), get()) }
+    single { SnowCoverRepository(get(), get(), get()) }
     // Confini regionali caricati solo al primo uso (lazy): ~130 KB di JSON, non all'avvio.
     // Lingua delle allerte = lingua mostrata dall'app (MeteoAlarm Italia fornisce it ed en).
     single { AlertRepository(get(), { RegionData.load(androidContext()) }, get(), language = { AppLocales.resolve(androidContext().resources).language }) }

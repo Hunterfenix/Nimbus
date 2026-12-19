@@ -3,6 +3,7 @@ package io.github.hunterfenix.nimbus.core.data.repository
 import io.github.hunterfenix.nimbus.core.data.db.LocationDao
 import io.github.hunterfenix.nimbus.core.data.db.LocationEntity
 import io.github.hunterfenix.nimbus.core.domain.location.CoordinateObfuscator
+import io.github.hunterfenix.nimbus.core.domain.location.CoordinateParser
 import io.github.hunterfenix.nimbus.core.model.GeoPoint
 import io.github.hunterfenix.nimbus.core.model.PlaceSearchResult
 import io.github.hunterfenix.nimbus.core.model.SavedLocation
@@ -12,10 +13,14 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
+import kotlin.math.roundToLong
+import kotlin.math.roundToInt
 
 class LocationRepository(
     private val dao: LocationDao,
     private val geocoding: GeocodingSource,
+    /** Quota di un punto (Open-Meteo Elevation); null nei test o se non disponibile. */
+    private val elevation: (suspend (GeoPoint) -> Double?)? = null,
 ) {
     /** Serializza le scritture che leggono-poi-scrivono (sort_order), evitando corse. */
     private val writeLock = Mutex()
@@ -24,7 +29,28 @@ class LocationRepository(
 
     fun observeLocation(id: Long): Flow<SavedLocation?> = dao.observe(id).map { it?.toDomain() }
 
-    suspend fun search(query: String, language: String): List<PlaceSearchResult> = geocoding.search(query, language)
+    /**
+     * Se il testo è una coordinata ("42.4425, 13.5586", gradi-minuti-secondi, link geo:) il
+     * risultato è quel punto esatto, senza passare dal geocoding: il testo non lascia il telefono,
+     * va a Open-Meteo solo il punto per la quota (lo stesso server che poi farà le previsioni).
+     */
+    suspend fun search(query: String, language: String): List<PlaceSearchResult> {
+        CoordinateParser.parse(query)?.let { p -> return listOf(coordinateResult(CoordinateObfuscator.precise(p))) }
+        return geocoding.search(query, language)
+    }
+
+    private suspend fun coordinateResult(p: GeoPoint): PlaceSearchResult {
+        val meters = elevation?.invoke(p)
+        return PlaceSearchResult(
+            geonameId = coordinateId(p),
+            name = CoordinateParser.format(p),
+            admin1 = meters?.let { "${it.roundToInt()} m" },
+            admin2 = null, country = null, countryCode = null,
+            point = p, elevation = meters,
+            timezone = null, // Open-Meteo lo ricava dal punto (timezone=auto), come per la posizione del telefono
+            population = null,
+        )
+    }
 
     /** Aggiunge in fondo alla lista; se la località c'è già restituisce l'id esistente. */
     suspend fun add(place: PlaceSearchResult): Long = writeLock.withLock {
@@ -97,3 +123,13 @@ internal fun LocationEntity.toDomain() = SavedLocation(
     point = GeoPoint(latitude, longitude), elevation = elevation, timezone = timezone,
     modelId = modelId, sortOrder = sortOrder, isDeviceLocation = isDevice,
 )
+
+/**
+ * Id negativo e deterministico per un punto scritto come coordinate (gli id GeoNames sono
+ * positivi): salvare due volte lo stesso punto a 4 decimali non crea un doppione.
+ */
+internal fun coordinateId(p: GeoPoint): Long {
+    val lat = (p.latitude * 10_000).roundToLong() + 900_000
+    val lon = (p.longitude * 10_000).roundToLong() + 1_800_000
+    return -(lat * 3_600_001 + lon + 1)
+}

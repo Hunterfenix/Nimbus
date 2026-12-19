@@ -92,6 +92,7 @@ data class SettingsUiState(
     val locationDenied: Boolean = false,
     val alertsOn: Boolean = false,
     val snowTrackerOn: Boolean = false,
+    val snowCoverOn: Boolean = false,
     val notificationsDenied: Boolean = false,
     val gadgetbridge: SettingsViewModel.GadgetbridgeUi = SettingsViewModel.GadgetbridgeUi(),
 )
@@ -107,6 +108,7 @@ class SettingsActions(
     val onLocationMode: (LocationMode) -> Unit = {},
     val onAlerts: (Boolean) -> Unit = {},
     val onSnowTracker: (Boolean) -> Unit = {},
+    val onSnowCover: (Boolean) -> Unit = {},
     val onGadgetbridge: (Boolean) -> Unit = {},
     val onSendGadgetbridge: () -> Unit = {},
     val onOpenUrl: (String) -> Unit = {},
@@ -137,6 +139,7 @@ fun SettingsScreen(
     val locationDenied by viewModel.permissionDenied.collectAsStateWithLifecycle()
     val alertsOn by viewModel.alertNotifications.collectAsStateWithLifecycle()
     val snowTrackerOn by viewModel.snowTracker.collectAsStateWithLifecycle()
+    val snowCoverOn by viewModel.snowCover.collectAsStateWithLifecycle()
     val gadgetbridge by viewModel.gadgetbridge.collectAsStateWithLifecycle()
     val requestLocationMode = rememberLocationModeRequest(viewModel::onLocationModeChosen)
     var notificationsDenied by rememberSaveable { mutableStateOf(false) }
@@ -176,6 +179,7 @@ fun SettingsScreen(
             locationDenied = locationDenied,
             alertsOn = alertsOn,
             snowTrackerOn = snowTrackerOn,
+            snowCoverOn = snowCoverOn,
             notificationsDenied = notificationsDenied,
             gadgetbridge = gadgetbridge,
         ),
@@ -195,6 +199,7 @@ fun SettingsScreen(
             onLocationMode = requestLocationMode,
             onAlerts = { on -> withNotificationPermission(NOTIFY_ALERTS, on, viewModel::setAlertNotifications) },
             onSnowTracker = { on -> withNotificationPermission(NOTIFY_SNOW, on, viewModel::setSnowTracker) },
+            onSnowCover = viewModel::setSnowCover,
             onGadgetbridge = viewModel::setGadgetbridge,
             onSendGadgetbridge = viewModel::sendGadgetbridgeNow,
             onOpenUrl = { uriHandler.openUri(it) },
@@ -257,6 +262,14 @@ fun SettingsContent(state: SettingsUiState, actions: SettingsActions) {
                     stringResource(R.string.settings_forecast_days),
                     pluralStringResource(R.plurals.settings_days, state.forecastDays, state.forecastDays),
                 ) { dialog = SettingsDialog.ForecastDays }
+            }
+            item {
+                SwitchRow(
+                    title = stringResource(R.string.settings_snow_cover),
+                    description = stringResource(R.string.settings_snow_cover_desc),
+                    checked = state.snowCoverOn,
+                    onCheckedChange = actions.onSnowCover,
+                )
             }
 
             // --- Unità di misura

@@ -28,6 +28,7 @@ import org.koin.dsl.module
 
 val activitiesFeatureModule = module {
     viewModelOf(::ActivitiesViewModel)
+    viewModelOf(::SnowCoverViewModel)
 }
 
 enum class ActivityTab { Astro, Outdoor, Garden, Solar }

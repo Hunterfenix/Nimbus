@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="locations_title">Locations</string>
-    <string name="search_hint">Search a city or town</string>
+    <string name="search_hint">Search a place or coordinates (42.44, 13.56)</string>
+    <string name="search_coordinates">Exact point</string>
     <string name="search_no_results">No places found</string>
     <string name="search_error_network">No connection: search needs the internet</string>
     <string name="search_error_rate_limited">Too many requests to the search service, try again later</string>

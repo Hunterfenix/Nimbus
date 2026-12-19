@@ -144,6 +144,16 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         }
     }
 
+    /**
+     * Neve al suolo: satellite NASA (GIBS) e nevicate recenti nella pagina della località.
+     * Opt-in perché aggiunge un server (gibs.earthdata.nasa.gov) alle fonti contattate.
+     */
+    val snowCover: Flow<Boolean> = store.data.map { it[SNOW_COVER] ?: false }
+
+    suspend fun setSnowCover(enabled: Boolean) {
+        store.edit { it[SNOW_COVER] = enabled }
+    }
+
     /** Località dove la neve è confermata → ultimo istante della conferma (isteresi delle notifiche). */
     val snowState: Flow<Map<Long, Instant>> = store.data.map { prefs ->
         prefs[SNOW_STATE].orEmpty().mapNotNull { entry ->
@@ -212,6 +222,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val NOTIFIED_ALERTS = stringSetPreferencesKey("notified_alerts")
         private val SNOW_TRACKER = booleanPreferencesKey("snow_tracker")
         private val SNOW_STATE = stringSetPreferencesKey("snow_state")
+        private val SNOW_COVER = booleanPreferencesKey("snow_cover")
         private val LOCATION_MODE = stringPreferencesKey("location_mode")
         private val RADAR_PROVIDER = stringPreferencesKey("radar_provider")
         private val RADAR_OPACITY = floatPreferencesKey("radar_opacity")

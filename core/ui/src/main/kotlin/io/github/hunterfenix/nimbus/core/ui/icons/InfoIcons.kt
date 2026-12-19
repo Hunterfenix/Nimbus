@@ -6,6 +6,8 @@ import androidx.compose.material.icons.outlined.Air
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Cloud
 import androidx.compose.material.icons.outlined.Explore
+import androidx.compose.material.icons.outlined.AcUnit
+import androidx.compose.material.icons.outlined.SatelliteAlt
 import androidx.compose.material.icons.outlined.Insights
 import androidx.compose.material.icons.outlined.Masks
 import androidx.compose.material.icons.outlined.Schedule
@@ -48,6 +50,8 @@ object InfoIcons {
     val Alerts: ImageVector get() = Icons.Outlined.WarningAmber
     val Model: ImageVector get() = Icons.Outlined.Insights
     val Activities: ImageVector get() = Icons.Outlined.Explore
+    val Snow: ImageVector get() = Icons.Outlined.AcUnit
+    val Satellite: ImageVector get() = Icons.Outlined.SatelliteAlt
 
     // Profili attività
     val Astro: ImageVector get() = Icons.Outlined.NightsStay
